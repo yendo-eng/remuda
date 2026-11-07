@@ -103,8 +103,7 @@ func (c codexLauncher) ContainerEnv() map[string]string { return nil }
 
 // ContainerMounts prepares Docker volume mount options for the Codex CLI.
 func (c codexLauncher) ContainerMounts(logger zerolog.Logger, provider env.Provider) ([]string, error) {
-	provider = env.OrDefault(provider)
-	home, err := provider.UserHomeDir()
+	home, err := hostHome(provider)
 	if err != nil {
 		return nil, nil
 	}
