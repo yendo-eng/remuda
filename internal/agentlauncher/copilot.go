@@ -142,12 +142,9 @@ func (copilotLauncher) ContainerEnv() map[string]string { return nil }
 // workers never share mutable SQLite state. Sessions write only under their
 // own id, so all workers can share the host directory.
 func (copilotLauncher) ContainerMounts(_ zerolog.Logger, provider env.Provider) ([]string, error) {
-	home, err := env.OrDefault(provider).UserHomeDir()
+	home, err := hostHome(provider)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "resolving home directory for Copilot session state")
-	}
-	if strings.TrimSpace(home) == "" {
-		return nil, pkgerrors.New("resolving home directory for Copilot session state: home directory is empty")
 	}
 	dir := filepath.Join(home, ".copilot", "session-state")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
