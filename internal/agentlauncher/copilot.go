@@ -1,6 +1,15 @@
 package agentlauncher
 
-import "strings"
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+
+	pkgerrors "github.com/pkg/errors"
+	"github.com/rs/zerolog"
+	"github.com/yendo-eng/remuda/internal/env"
+)
 
 // Model IDs are from the host account's `--model` picker in Copilot CLI 1.0.118.
 // Availability can vary by account plan and policy.
@@ -122,4 +131,41 @@ func (c copilotLauncher) WithRemoteControl(sessionName string) (AgentLauncher, b
 
 func (copilotLauncher) SupportedModels() []string {
 	return append([]string(nil), copilotSupportedModels...)
+}
+
+func (copilotLauncher) ContainerEnv() map[string]string { return nil }
+
+// ContainerMounts bind-mounts the host's Copilot
+// session-state directory read-write so transcripts are written to the host.
+// When present, settings.json is mounted read-only. The rest of COPILOT_HOME,
+// including the session-store.db SQLite index, stays in the container so
+// workers never share mutable SQLite state. Sessions write only under their
+// own id, so all workers can share the host directory.
+func (copilotLauncher) ContainerMounts(_ zerolog.Logger, provider env.Provider) ([]string, error) {
+	home, err := env.OrDefault(provider).UserHomeDir()
+	if err != nil {
+		return nil, pkgerrors.Wrap(err, "resolving home directory for Copilot session state")
+	}
+	if strings.TrimSpace(home) == "" {
+		return nil, pkgerrors.New("resolving home directory for Copilot session state: home directory is empty")
+	}
+	dir := filepath.Join(home, ".copilot", "session-state")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, pkgerrors.Wrapf(err, "creating Copilot session-state directory %q", dir)
+	}
+
+	opts := []string{"-v", dir + ":/root/.copilot/session-state:rw"}
+	settingsPath := filepath.Join(home, ".copilot", "settings.json")
+	settingsInfo, err := os.Stat(settingsPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return opts, nil
+	}
+	if err != nil {
+		return nil, pkgerrors.Wrapf(err, "checking Copilot settings file %q", settingsPath)
+	}
+	if settingsInfo.IsDir() {
+		return nil, pkgerrors.Errorf("Copilot settings path %q is a directory", settingsPath)
+	}
+
+	return append(opts, "-v", settingsPath+":/root/.copilot/settings.json:ro"), nil
 }
