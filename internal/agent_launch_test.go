@@ -87,7 +87,7 @@ func TestLaunchAgentSessionDoesNotInferSharedBeadsDir(t *testing.T) {
 	_, err := k.launchAgentSession(agentLaunchCommand{
 		Workspace:   workspace,
 		SessionName: "org/repo/folder",
-		AgentName:   "codex",
+		Agent:       agentlauncher.Codex("", false, ""),
 		Command:     "true",
 		Detached:    true,
 	})
@@ -119,7 +119,7 @@ func TestLaunchAgentSessionPreservesExplicitBeadsDir(t *testing.T) {
 	_, err := k.launchAgentSession(agentLaunchCommand{
 		Workspace:   workspace,
 		SessionName: "org/repo/folder",
-		AgentName:   "codex",
+		Agent:       agentlauncher.Codex("", false, ""),
 		Command:     "true",
 		Detached:    true,
 	})
@@ -155,6 +155,7 @@ func TestLaunchAgentSessionStartEnvPath(t *testing.T) {
 			_, err := k.launchAgentSession(agentLaunchCommand{
 				Workspace:   t.TempDir(),
 				SessionName: "org/repo/folder",
+				Agent:       agentlauncher.Custom("true"),
 				Command:     "true",
 				Detached:    true,
 			})
@@ -184,7 +185,7 @@ func TestLaunchAgentSessionStartsContainer(t *testing.T) {
 	_, err := k.launchAgentSession(agentLaunchCommand{
 		Workspace:      workspace,
 		SessionName:    "org/repo/folder",
-		AgentName:      "codex",
+		Agent:          agentlauncher.Codex("", false, ""),
 		Command:        "codex",
 		Prompt:         "prompt",
 		Detached:       true,
@@ -226,14 +227,13 @@ func TestLaunchAgentSessionForwardsLauncherEnvironment(t *testing.T) {
 			}
 
 			_, err := k.launchAgentSession(agentLaunchCommand{
-				Workspace:        t.TempDir(),
-				SessionName:      "org/repo/folder",
-				AgentName:        launcher.Name(),
-				Command:          launcher.Command("hello"),
-				AgentEnvironment: launcher.Environment(),
-				Detached:         true,
-				Container:        tt.container,
-				ContainerImage:   "ghcr.io/acme/vibe-dev:latest",
+				Workspace:      t.TempDir(),
+				SessionName:    "org/repo/folder",
+				Agent:          launcher,
+				Command:        launcher.Command("hello"),
+				Detached:       true,
+				Container:      tt.container,
+				ContainerImage: "ghcr.io/acme/vibe-dev:latest",
 			})
 			require.NoError(t, err)
 			config, ok := envValue(sm.LastStart.Env, "OPENCODE_CONFIG_CONTENT")
@@ -251,6 +251,51 @@ func TestLaunchAgentSessionForwardsLauncherEnvironment(t *testing.T) {
 			}
 		})
 	}
+}
+
+// containerEnvLauncher declares container env names that are not in
+// session.isolatedEnvAllowlist.
+type containerEnvLauncher struct {
+	agentlauncher.AgentLauncher
+}
+
+func (containerEnvLauncher) ContainerEnv() map[string]string {
+	return map[string]string{"HOST_VALUE": "", "LAUNCH_VALUE": "set"}
+}
+
+func TestLaunchAgentSessionForwardsContainerEnvToIsolatedSessions(t *testing.T) {
+	t.Parallel()
+
+	sm := &testutils.MockMultiplexer{MultiplexerName: "tmux"}
+	k := Remuda{
+		Multiplexer: sm,
+		Docker:      &docker.Mock{Running: true},
+		IO:          DefaultIO(),
+		Env: env.StaticProvider{Values: map[string]string{
+			"PATH":       "/usr/bin:/bin",
+			"GH_TOKEN":   "test-token", // avoid invoking `gh auth token`
+			"HOST_VALUE": "from-host",
+		}},
+	}
+
+	_, err := k.launchAgentSession(agentLaunchCommand{
+		Workspace:      t.TempDir(),
+		Agent:          containerEnvLauncher{agentlauncher.Custom("true")},
+		Command:        "true",
+		Detached:       true,
+		Container:      true,
+		ContainerImage: "img",
+	})
+	require.NoError(t, err)
+	require.Contains(t, sm.LastStart.Command, "'-e' 'HOST_VALUE'")
+	require.Contains(t, sm.LastStart.Command, "'-e' 'LAUNCH_VALUE'")
+	value, ok := envValue(sm.LastStart.Env, "HOST_VALUE")
+	require.True(t, ok)
+	require.Equal(t, "from-host", value)
+	value, ok = envValue(sm.LastStart.Env, "LAUNCH_VALUE")
+	require.True(t, ok)
+	require.Equal(t, "set", value)
+	require.Subset(t, sm.LastStart.ForwardEnv, []string{"HOST_VALUE", "LAUNCH_VALUE"})
 }
 
 func envValue(values []string, key string) (string, bool) {
