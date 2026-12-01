@@ -227,65 +227,69 @@ jira:
 	require.Equal(t, map[string]int{"PROJ-101": 1}, jiraClient.calls)
 }
 
-// TestConfigLayeringSessionResumeAgentCoercion covers resolveSessionResumeAgent:
-// a per_repo defaults.agent flowing through the effective config silently
-// coerces to codex when --agent is omitted (only claude is resumed as-is),
-// while an explicit --agent value that isn't resume-supported still errors,
-// even though it came through the same layered config.
-func TestConfigLayeringSessionResumeAgentCoercion(t *testing.T) {
+// TestConfigLayeringSessionResumeAgent covers the per_repo defaults.agent
+// flowing through the effective config into session resume when --agent is
+// omitted: resumable agents resume as themselves, and the rest fail with an
+// error instead of resuming with a different agent. An explicit --agent still
+// wins over the configured one.
+func TestConfigLayeringSessionResumeAgent(t *testing.T) {
 	t.Parallel()
 
-	newHarness := func(t *testing.T, configuredAgent string) (*testutils.Harness, *testutils.MockMultiplexer, string) {
-		t.Helper()
-
-		config := "version: 1\nper_repo:\n  yendo-eng/remuda:\n    defaults:\n      agent: " + configuredAgent + "\n"
-		configPath := writeTempConfigFile(t, config)
-
-		h := testutils.NewHarness(t,
-			testutils.WithDocker(&docker.Mock{Running: false}),
-		)
-		workspace := filepath.Join(h.ReposBaseDir, "yendo-eng", "remuda", "wk")
-		require.NoError(t, os.MkdirAll(filepath.Join(workspace, ".beads"), 0o755))
-		sessionMgr := requireMockMultiplexer(t, h)
-		h.SetEnv("REMUDA_CONFIG", configPath)
-		h.SetEnv("REMUDA_ISOLATION", "false")
-		return h, sessionMgr, workspace
+	tests := []struct {
+		name            string
+		configuredAgent string
+		args            []string
+		wantCommand     string
+		wantErr         string
+	}{
+		{
+			name:            "configured claude resumes as claude",
+			configuredAgent: "claude",
+			wantCommand:     "claude --continue",
+		},
+		{
+			name:            "configured copilot resumes as copilot",
+			configuredAgent: "copilot",
+			wantCommand:     "copilot --continue",
+		},
+		{
+			name:            "configured opencode errors",
+			configuredAgent: "opencode",
+			wantErr:         `session resume unsupported for agent "opencode"`,
+		},
+		{
+			name:            "explicit --agent overrides configured agent",
+			configuredAgent: "opencode",
+			args:            []string{"--agent", "codex"},
+			wantCommand:     "codex resume --last",
+		},
 	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	t.Run("no --agent silently coerces configured opencode to codex", func(t *testing.T) {
-		t.Parallel()
-		h, sessionMgr, workspace := newHarness(t, "opencode")
+			config := "version: 1\nper_repo:\n  yendo-eng/remuda:\n    defaults:\n      agent: " + tt.configuredAgent + "\n"
+			h := testutils.NewHarness(t,
+				testutils.WithDocker(&docker.Mock{Running: false}),
+			)
+			workspace := filepath.Join(h.ReposBaseDir, "yendo-eng", "remuda", "wk")
+			require.NoError(t, os.MkdirAll(filepath.Join(workspace, ".beads"), 0o755))
+			h.SetEnv("REMUDA_CONFIG", writeTempConfigFile(t, config))
+			h.SetEnv("REMUDA_ISOLATION", "false")
 
-		h.RunOK("session", "resume", workspace)
+			res := h.Run(append(append([]string{"session", "resume"}, tt.args...), workspace)...)
 
-		recorded := sessionMgr.FindSession(session.SessionNameFromWorkspaceName(workspace))
-		require.NotNil(t, recorded)
-		require.Contains(t, recorded.CommandRan, "codex resume --last")
-	})
-
-	// Contrast case: resolveSessionResumeAgent returns "codex" both when the
-	// per_repo overlay is in effect and when no config loads at all, so the
-	// subtest above passes even if the overlay never reaches resume. Proving
-	// per_repo defaults.agent: claude actually resumes as claude confirms the
-	// layer flows (session_resume_test.go only exercises per_repo via --pick).
-	t.Run("no --agent resumes configured claude as claude", func(t *testing.T) {
-		t.Parallel()
-		h, sessionMgr, workspace := newHarness(t, "claude")
-
-		h.RunOK("session", "resume", workspace)
-
-		recorded := sessionMgr.FindSession(session.SessionNameFromWorkspaceName(workspace))
-		require.NotNil(t, recorded)
-		require.Contains(t, recorded.CommandRan, "claude --continue")
-	})
-
-	t.Run("explicit --agent opencode errors despite configured agent", func(t *testing.T) {
-		t.Parallel()
-		h, _, workspace := newHarness(t, "opencode")
-
-		res := h.Run("session", "resume", "--agent", "opencode", workspace)
-		require.ErrorContains(t, res.Err, `session resume unsupported for agent "opencode"`)
-	})
+			recorded := requireMockMultiplexer(t, h).FindSession(session.SessionNameFromWorkspaceName(workspace))
+			if tt.wantErr != "" {
+				require.ErrorContains(t, res.Err, tt.wantErr)
+				require.Nil(t, recorded)
+				return
+			}
+			require.NoError(t, res.Err)
+			require.NotNil(t, recorded)
+			require.Contains(t, recorded.CommandRan, tt.wantCommand)
+		})
+	}
 }
 
 // TestConfigLayeringOpenAIAPIKeyExplicitness covers the FlagExplicit("openai-api-key")
