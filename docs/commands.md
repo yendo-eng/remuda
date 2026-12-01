@@ -100,7 +100,7 @@ falls back to `session` if slug generation fails).
 
 Run `remuda vibe --help` for more options. Common flags:
 
-- `--agent codex|opencode|claude|bash` – pick between built-in agents (default: `codex`).
+- `--agent codex|opencode|claude|copilot|bash` – pick between built-in agents (default: `codex`).
 - `--profile <name>` – apply a named profile from `config.yaml` as defaults (or set `REMUDA_PROFILE`). When neither is set, `per_repo.<slug>.profile` may select one based on the resolved repo.
 - `--model <m>` – pass a model override to the chosen agent when supported.
 - `--reasoning-level <level>` – set agent reasoning effort. For Codex this maps to
@@ -108,11 +108,12 @@ Run `remuda vibe --help` for more options. Common flags:
   `none|minimal|low|medium|high|xhigh` for older models and `max` or `ultra`
   for GPT-5.6 and GPT-6 models that support each level; unknown values are
   passed through with a warning for Codex to validate. For Claude this maps to
-  `--effort <level>`.
+  `--effort <level>`; for Copilot, to `--reasoning-effort <level>`.
 - `--yolo` – enable agent-specific approval/sandbox bypass behavior. Codex maps
   this to `--dangerously-bypass-approvals-and-sandbox` plus
   `--dangerously-bypass-hook-trust`; Claude maps this to
-  `--dangerously-skip-permissions`.
+  `--dangerously-skip-permissions`; Copilot maps this to `--allow-all` and sets
+  `COPILOT_ALLOW_ALL=true` so the working directory is trusted without a prompt.
 - `--remote` – request agent remote control when supported. For Claude this maps
   to `--remote-control <session-name>`, where Remuda uses the run's session
   name (`org/repo/workspace`) as the remote-control name. For non-Claude
@@ -154,6 +155,13 @@ Run `remuda vibe --help` for more options. Common flags:
 - Claude sessions using the Docker isolation runtime forward
   `ANTHROPIC_API_KEY` and mount `~/.claude` plus `~/.claude.json` when present
   so Claude auth/session state is reused.
+- Copilot sessions using the Docker isolation runtime authenticate with the
+  forwarded `GH_TOKEN`/`GITHUB_TOKEN` and mount `~/.copilot/session-state` at
+  `/root/.copilot/session-state`, so every session transcript
+  (`<session-id>/events.jsonl`) is kept on the host. The rest of the container's
+  `~/.copilot`, including the `session-store.db` index, stays in the container.
+  The launch fails if the host directory cannot be created. The image must
+  include `@github/copilot`.
 - Codex sessions using the Docker isolation runtime persist ChatGPT account
   logins (not API-key auth):
   when `OPENAI_API_KEY` is unset and `~/.codex/auth.json` exists, the whole

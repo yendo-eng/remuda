@@ -135,6 +135,11 @@ Default behavior:
   Remuda resumes with `claude --continue` (directory-scoped latest conversation).
 - Remuda intentionally does not use `claude --resume` because that command opens
   an interactive picker.
+- `--agent copilot` resumes with `copilot --continue`, which reopens the latest
+  Copilot session recorded for the workspace directory, so its transcript keeps
+  growing in the same host `~/.copilot/session-state/<session-id>/`. Opening one
+  Copilot session from two processes at once is undefined, so do not open a
+  worker's session on the host while its container is running.
 - `--agent opencode` and `--agent bash` currently return a clear "resume unsupported"
   error unless you provide a custom `--agent-cmd`.
 
