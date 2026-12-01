@@ -4,7 +4,7 @@ package enums
 
 // ValidAgents is the canonical set of valid agent names.
 // Used by CLI and config file validation.
-var ValidAgents = []string{"codex", "opencode", "claude", "bash"}
+var ValidAgents = []string{"codex", "opencode", "claude", "copilot", "bash"}
 
 // ValidMultiplexers is the canonical set of valid multiplexer names.
 // Used by CLI and config file validation.
