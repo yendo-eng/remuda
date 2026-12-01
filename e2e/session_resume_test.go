@@ -75,6 +75,23 @@ func TestSessionResume(t *testing.T) {
 		require.Equal(t, "claude", value)
 	})
 
+	t.Run("resumes copilot session for the workspace with yolo trust", func(t *testing.T) {
+		baseDir, mgr, k := setup(t)
+		workspace := filepath.Join(baseDir, "org", "repo", "folder")
+		require.NoError(t, os.MkdirAll(filepath.Join(workspace, ".beads"), 0o755))
+
+		ctx := cli.NewContext(t.Context(), k, cli.WithEnv(env), cli.WithHomeDir(env["HOME"]))
+		err := cli.Run(ctx, []string{"session", "resume", "--agent", "copilot", "--yolo", workspace, "keep going"})
+		require.NoError(t, err)
+
+		sess := mgr.FindSession("org/repo/folder")
+		require.NotNil(t, sess)
+		require.Contains(t, sess.CommandRan, "copilot --continue --allow-all --interactive 'keep going'")
+		value, ok := sessionEnvValue(sess.StartEnv, "COPILOT_ALLOW_ALL")
+		require.True(t, ok)
+		require.Equal(t, "true", value)
+	})
+
 	t.Run("openai api key override uses start env only", func(t *testing.T) {
 		baseDir, mgr, k := setup(t)
 		workspace := filepath.Join(baseDir, "org", "repo", "folder")

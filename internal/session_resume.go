@@ -68,6 +68,7 @@ func (k Remuda) SessionResume(ctx context.Context, cmd SessionResumeCommand) err
 
 	agentCmd := strings.TrimSpace(cmd.AgentCmd)
 	var agentArgs []string
+	var agentEnvironment map[string]string
 	prompt := assemblePrompt(cmd.BeforePrompt, cmd.Prompt, cmd.AfterPrompt)
 	if agentCmd == "" {
 		extraArgs := sessionAgentArgs(k.Multiplexer, cmd.Detached, agentName)
@@ -77,6 +78,7 @@ func (k Remuda) SessionResume(ctx context.Context, cmd SessionResumeCommand) err
 		}
 		agentCmd = launcher.Command(prompt, extraArgs...)
 		agentArgs = launcher.Arguments("", extraArgs...)
+		agentEnvironment = launcher.Environment()
 	} else {
 		agentCmd = agentlauncher.Custom(agentCmd).Command(prompt)
 	}
@@ -88,6 +90,7 @@ func (k Remuda) SessionResume(ctx context.Context, cmd SessionResumeCommand) err
 		Model:               model,
 		Command:             agentCmd,
 		Args:                agentArgs,
+		AgentEnvironment:    agentEnvironment,
 		Prompt:              prompt,
 		Detached:            cmd.Detached,
 		Attach:              cmd.Attach,
