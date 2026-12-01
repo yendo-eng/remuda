@@ -143,6 +143,9 @@ func Resume(agent, model, reasoningLevel string, yolo bool) (AgentLauncher, erro
 			prefix:         []string{"--continue"},
 		}, nil
 	default:
-		return nil, pkgerrors.Errorf("session resume unsupported for agent %q", agent)
+		return nil, pkgerrors.Errorf(
+			"session resume unsupported for agent %q: resume with --agent codex, claude or copilot, or pass --agent-cmd",
+			agent,
+		)
 	}
 }
