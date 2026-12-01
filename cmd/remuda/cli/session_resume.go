@@ -3,7 +3,6 @@ package cli
 import (
 	"strings"
 
-	"github.com/knadh/koanf/v2"
 	pkgerrors "github.com/pkg/errors"
 	"github.com/spf13/cobra"
 	"github.com/yendo-eng/remuda/internal"
@@ -177,9 +176,6 @@ func (c *SessionResumeCmd) Run(ctx Context) error {
 	}
 
 	agentName := strings.TrimSpace(c.Agent)
-	if !ctx.FlagExplicit("agent") {
-		agentName = resolveSessionResumeAgent(ctx.EffectiveConfig(), ctx.env())
-	}
 
 	prompt := c.Prompt
 	var beforePrompt, afterPrompt []string
@@ -219,27 +215,4 @@ func (c *SessionResumeCmd) Run(ctx Context) error {
 	}
 
 	return ctx.Remuda.SessionResume(ctx.ctx, cmd)
-}
-
-// resolveSessionResumeAgent picks the resume agent when --agent is not set
-// explicitly: only claude resumes as claude; anything else falls back to
-// codex (the historically supported resume path).
-func resolveSessionResumeAgent(eff *koanf.Koanf, env EnvProvider) string {
-	env = envOrDefault(env)
-	if val, ok := env.Lookup("REMUDA_AGENT"); ok {
-		trimmed := strings.TrimSpace(val)
-		if trimmed != "" && strings.EqualFold(trimmed, "claude") {
-			return "claude"
-		}
-		if trimmed != "" {
-			return "codex"
-		}
-	}
-	if eff == nil || !eff.Exists("defaults.agent") {
-		return "codex"
-	}
-	if strings.EqualFold(strings.TrimSpace(eff.String("defaults.agent")), "claude") {
-		return "claude"
-	}
-	return "codex"
 }

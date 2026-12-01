@@ -135,13 +135,15 @@ Default behavior:
   Remuda resumes with `claude --continue` (directory-scoped latest conversation).
 - Remuda intentionally does not use `claude --resume` because that command opens
   an interactive picker.
-- `--agent copilot` resumes with `copilot --continue`, which reopens the latest
+- If `REMUDA_AGENT=copilot` or profile/config defaults resolve to `copilot`,
+  Remuda resumes with `copilot --continue`, which reopens the latest
   Copilot session recorded for the workspace directory, so its transcript keeps
   growing in the same host `~/.copilot/session-state/<session-id>/`. Opening one
   Copilot session from two processes at once is undefined, so do not open a
   worker's session on the host while its container is running.
-- `--agent opencode` and `--agent bash` currently return a clear "resume unsupported"
-  error unless you provide a custom `--agent-cmd`.
+- An agent that resolves to `opencode` or `bash` fails with a "resume
+  unsupported" error instead of resuming with codex. Pass `--agent codex`,
+  `claude` or `copilot`, or a custom `--agent-cmd`.
 
 Clone-creation flags are not available on `session resume`:
 `--repo`, `--repo-url`, `--full-clone`, `--no-clone-hooks`, and wizard repo
