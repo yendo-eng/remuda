@@ -394,6 +394,13 @@ func (k Remuda) composeLaunchCommand(
 	if strings.EqualFold(cmd.Agent, "claude") || strings.EqualFold(cmd.Agent, "bash") {
 		allOpts = append(allOpts, docker.BuildClaudeStateMountOpts(logger, envProvider)...)
 	}
+	if strings.EqualFold(cmd.Agent, "copilot") {
+		copilotOpts, err := docker.BuildCopilotSessionStateMountOpts(envProvider)
+		if err != nil {
+			return composedLaunchCommand{}, err
+		}
+		allOpts = append(allOpts, copilotOpts...)
+	}
 	containerAgent := util.SSHRewriteSnippet() + "\n" + agentCmd
 	launchCmd := docker.BuildRunCommand(absWS, containerImage, allOpts, containerAgent, false, containerName)
 	launchArgv := docker.BuildRunArgv(absWS, containerImage, allOpts, containerAgent, false, containerName)
