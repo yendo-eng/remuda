@@ -18,14 +18,14 @@ or populate values automatically, but you can configure them explicitly:
   credential. Pre-setting either variable skips that lookup.
 - `REMUDA_AGENT` – overrides the default agent used by `vibe`/`vibe-check` when
   you omit `--agent`. Accepts the same values as the flag (`codex`,
-  `opencode`, `claude`, `bash`).
+  `opencode`, `claude`, `copilot`, `bash`).
 - `REMUDA_MODEL` – default model used when you omit `--model`. Use
   `agent-default` to omit any model flag and let the agent CLI choose.
 - `REMUDA_REASONING_LEVEL` – default reasoning level for supported agents.
   For codex this uses `none|minimal|low|medium|high|xhigh`, with `max` or `ultra`
   available for GPT-5.6 and GPT-6 models that support each level; unknown values
   are passed through with a warning for Codex to validate. For claude this is
-  forwarded to Claude Code as `--effort`.
+  forwarded to Claude Code as `--effort`; for copilot, as `--reasoning-effort`.
 - `REMUDA_SLUGIFY_REASONING_LEVEL` – reasoning level used when Remuda auto-
   generates workspace names from prompts.
 - `REMUDA_EXPERIMENTS` – comma- or whitespace-separated list of experimental
@@ -67,7 +67,8 @@ or populate values automatically, but you can configure them explicitly:
   supported agents) by default. Equivalent to passing `--yolo` (`codex` maps to
   `--dangerously-bypass-approvals-and-sandbox` plus
   `--dangerously-bypass-hook-trust`, `claude` maps to
-  `--dangerously-skip-permissions`).
+  `--dangerously-skip-permissions`, `copilot` maps to `--allow-all` plus
+  `COPILOT_ALLOW_ALL=true`).
 - `REMUDA_SESSION_MANAGER` – select the session manager used for detached runs.
   Valid values are listed in [Session Management](session-management.md)
   (default: `tmux`). Equivalent to passing `--session-manager`. `herdr-tui`
@@ -143,7 +144,7 @@ workspaces:
     - "acme-org/example-repo/archive-*"
 
 defaults:
-  agent: codex    # codex|opencode|claude|bash
+  agent: codex    # codex|opencode|claude|copilot|bash
   model: ""
   agent_args:
     codex: ["--approval-mode=full-auto"]
