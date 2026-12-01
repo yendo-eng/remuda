@@ -246,6 +246,26 @@ func opencodeStateDirCandidates(goos, home string) []string {
 	return []string{linuxDir, macDir}
 }
 
+// BuildCopilotSessionStateMountOpts bind-mounts the host's Copilot
+// session-state directory so session transcripts are written to the host. The
+// rest of COPILOT_HOME, including the session-store.db SQLite index, stays in
+// the container so workers never share mutable SQLite state. Sessions write
+// only under their own id, so all workers can share the host directory.
+func BuildCopilotSessionStateMountOpts(provider env.Provider) ([]string, error) {
+	home, err := env.OrDefault(provider).UserHomeDir()
+	if err != nil {
+		return nil, pkgerrors.Wrap(err, "resolving home directory for Copilot session state")
+	}
+	if strings.TrimSpace(home) == "" {
+		return nil, pkgerrors.New("resolving home directory for Copilot session state: home directory is empty")
+	}
+	dir := filepath.Join(home, ".copilot", "session-state")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, pkgerrors.Wrapf(err, "creating Copilot session-state directory %q", dir)
+	}
+	return []string{"-v", dir + ":/root/.copilot/session-state:rw"}, nil
+}
+
 // BuildClaudeStateMountOpts returns docker mount options that expose host Claude
 // OAuth/session state in the container, when available.
 func BuildClaudeStateMountOpts(logger zerolog.Logger, provider env.Provider) []string {
