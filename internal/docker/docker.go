@@ -247,10 +247,11 @@ func opencodeStateDirCandidates(goos, home string) []string {
 }
 
 // BuildCopilotSessionStateMountOpts bind-mounts the host's Copilot
-// session-state directory so session transcripts are written to the host. The
-// rest of COPILOT_HOME, including the session-store.db SQLite index, stays in
-// the container so workers never share mutable SQLite state. Sessions write
-// only under their own id, so all workers can share the host directory.
+// session-state directory read-write so transcripts are written to the host.
+// When present, settings.json is mounted read-only. The rest of COPILOT_HOME,
+// including the session-store.db SQLite index, stays in the container so
+// workers never share mutable SQLite state. Sessions write only under their
+// own id, so all workers can share the host directory.
 func BuildCopilotSessionStateMountOpts(provider env.Provider) ([]string, error) {
 	home, err := env.OrDefault(provider).UserHomeDir()
 	if err != nil {
@@ -263,7 +264,21 @@ func BuildCopilotSessionStateMountOpts(provider env.Provider) ([]string, error) 
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, pkgerrors.Wrapf(err, "creating Copilot session-state directory %q", dir)
 	}
-	return []string{"-v", dir + ":/root/.copilot/session-state:rw"}, nil
+
+	opts := []string{"-v", dir + ":/root/.copilot/session-state:rw"}
+	settingsPath := filepath.Join(home, ".copilot", "settings.json")
+	settingsInfo, err := os.Stat(settingsPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return opts, nil
+	}
+	if err != nil {
+		return nil, pkgerrors.Wrapf(err, "checking Copilot settings file %q", settingsPath)
+	}
+	if settingsInfo.IsDir() {
+		return nil, pkgerrors.Errorf("Copilot settings path %q is a directory", settingsPath)
+	}
+
+	return append(opts, "-v", settingsPath+":/root/.copilot/settings.json:ro"), nil
 }
 
 // BuildClaudeStateMountOpts returns docker mount options that expose host Claude

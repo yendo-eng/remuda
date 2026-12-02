@@ -158,8 +158,11 @@ Run `remuda vibe --help` for more options. Common flags:
 - Copilot sessions using the Docker isolation runtime authenticate with the
   forwarded `GH_TOKEN`/`GITHUB_TOKEN` and mount `~/.copilot/session-state` at
   `/root/.copilot/session-state`, so every session transcript
-  (`<session-id>/events.jsonl`) is kept on the host. The rest of the container's
-  `~/.copilot`, including the `session-store.db` index, stays in the container.
+  (`<session-id>/events.jsonl`) is kept on the host. When present,
+  `~/.copilot/settings.json` is mounted read-only at
+  `/root/.copilot/settings.json` so user-level settings apply to the session.
+  The rest of the container's `~/.copilot`, including the `session-store.db`
+  index, stays in the container.
   The launch fails if the host directory cannot be created. The image must
   include `@github/copilot`.
 - Codex sessions using the Docker isolation runtime persist ChatGPT account
