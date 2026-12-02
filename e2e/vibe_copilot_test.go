@@ -73,7 +73,8 @@ func TestVibeCopilotContainer(t *testing.T) {
 		recorded := requireMockMultiplexer(t, h).FindSession(session.SessionNameFromWorkspaceName(workspace))
 		require.NotNil(t, recorded, "expected detached session to be created")
 		require.Contains(t, recorded.CommandRan, "'-v' '"+settingsPath+":/root/.copilot/settings.json:ro'")
-		require.Contains(t, recorded.CommandRan, "':/root/.copilot/session-state:rw'")
+		sessionStatePath := filepath.Join(h.HomeDir, ".copilot", "session-state")
+		require.Contains(t, recorded.CommandRan, "'-v' '"+sessionStatePath+":/root/.copilot/session-state:rw'")
 		require.NotContains(t, recorded.CommandRan, ":/root/.copilot:")
 	})
 
