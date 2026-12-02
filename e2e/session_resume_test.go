@@ -92,6 +92,47 @@ func TestSessionResume(t *testing.T) {
 		require.Equal(t, "true", value)
 	})
 
+	t.Run("agent command does not inherit built-in launch environment", func(t *testing.T) {
+		tcs := []struct {
+			name   string
+			flags  []string
+			envKey string
+		}{
+			{
+				name:   "opencode model config",
+				flags:  []string{"--agent", "opencode", "--agent-cmd", "opencode --continue"},
+				envKey: "OPENCODE_CONFIG_CONTENT",
+			},
+			{
+				name:   "copilot yolo trust",
+				flags:  []string{"--agent", "copilot", "--yolo", "--agent-cmd", "copilot --continue"},
+				envKey: "COPILOT_ALLOW_ALL",
+			},
+		}
+		for _, tc := range tcs {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
+				baseDir, mgr, k := setup(t)
+				workspace := filepath.Join(baseDir, "org", "repo", "folder")
+				require.NoError(t, os.MkdirAll(filepath.Join(workspace, ".beads"), 0o755))
+
+				resumeEnv := cli.EnvMap(testutils.ProcessEnvMap())
+				resumeEnv["REMUDA_ISOLATION"] = "false"
+				delete(resumeEnv, tc.envKey)
+				ctx := cli.NewContext(t.Context(), k, cli.WithEnv(resumeEnv), cli.WithHomeDir(resumeEnv["HOME"]))
+				args := append([]string{"session", "resume"}, tc.flags...)
+				args = append(args, workspace)
+				require.NoError(t, cli.Run(ctx, args))
+
+				sess := mgr.FindSession("org/repo/folder")
+				require.NotNil(t, sess)
+				_, ok := sessionEnvValue(sess.StartEnv, tc.envKey)
+				require.False(t, ok, "%s should be omitted when --agent-cmd overrides the built-in launcher", tc.envKey)
+			})
+		}
+	})
+
 	t.Run("openai api key override uses start env only", func(t *testing.T) {
 		baseDir, mgr, k := setup(t)
 		workspace := filepath.Join(baseDir, "org", "repo", "folder")
