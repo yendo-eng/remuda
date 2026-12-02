@@ -37,7 +37,7 @@ func TestVibeCopilotContainer(t *testing.T) {
 		}
 	}
 
-	t.Run("mounts only host session state and seeds the prompt", func(t *testing.T) {
+	t.Run("mounts host session state when settings are absent and seeds the prompt", func(t *testing.T) {
 		t.Parallel()
 		h, workspace := setup(t)
 
@@ -49,6 +49,7 @@ func TestVibeCopilotContainer(t *testing.T) {
 		sessionStateDir := filepath.Join(h.HomeDir, ".copilot", "session-state")
 		require.DirExists(t, sessionStateDir)
 		require.Contains(t, recorded.CommandRan, "'-v' '"+sessionStateDir+":/root/.copilot/session-state:rw'")
+		require.NotContains(t, recorded.CommandRan, "settings.json")
 		require.NotContains(t, recorded.CommandRan, ":/root/.copilot:")
 		require.Contains(t, recorded.CommandRan, "'-e' 'GH_TOKEN'")
 		require.Contains(t, recorded.CommandRan, "'-e' 'COPILOT_ALLOW_ALL'")
@@ -57,6 +58,35 @@ func TestVibeCopilotContainer(t *testing.T) {
 		value, ok := sessionEnvValue(recorded.StartEnv, "COPILOT_ALLOW_ALL")
 		require.True(t, ok)
 		require.Equal(t, "true", value)
+	})
+
+	t.Run("mounts host settings read-only", func(t *testing.T) {
+		t.Parallel()
+		h, workspace := setup(t)
+
+		settingsPath := filepath.Join(h.HomeDir, ".copilot", "settings.json")
+		require.NoError(t, os.MkdirAll(filepath.Dir(settingsPath), 0o700))
+		require.NoError(t, os.WriteFile(settingsPath, []byte(`{"includeCoAuthoredBy":false}`), 0o600))
+
+		h.RunOK(vibeArgs(workspace)...)
+
+		recorded := requireMockMultiplexer(t, h).FindSession(session.SessionNameFromWorkspaceName(workspace))
+		require.NotNil(t, recorded, "expected detached session to be created")
+		require.Contains(t, recorded.CommandRan, "'-v' '"+settingsPath+":/root/.copilot/settings.json:ro'")
+		require.Contains(t, recorded.CommandRan, "':/root/.copilot/session-state:rw'")
+		require.NotContains(t, recorded.CommandRan, ":/root/.copilot:")
+	})
+
+	t.Run("fails when host settings path is a directory", func(t *testing.T) {
+		t.Parallel()
+		h, workspace := setup(t)
+		settingsPath := filepath.Join(h.HomeDir, ".copilot", "settings.json")
+		require.NoError(t, os.MkdirAll(settingsPath, 0o700))
+
+		res := h.Run(vibeArgs(workspace)...)
+
+		require.ErrorContains(t, res.Err, "Copilot settings path")
+		require.Nil(t, requireMockMultiplexer(t, h).FindSession(session.SessionNameFromWorkspaceName(workspace)))
 	})
 
 	t.Run("fails when the host session state directory cannot be created", func(t *testing.T) {
