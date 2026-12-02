@@ -227,13 +227,14 @@ func TestLaunchAgentSessionForwardsLauncherEnvironment(t *testing.T) {
 			}
 
 			_, err := k.launchAgentSession(agentLaunchCommand{
-				Workspace:      t.TempDir(),
-				SessionName:    "org/repo/folder",
-				Agent:          launcher,
-				Command:        launcher.Command("hello"),
-				Detached:       true,
-				Container:      tt.container,
-				ContainerImage: "ghcr.io/acme/vibe-dev:latest",
+				Workspace:        t.TempDir(),
+				SessionName:      "org/repo/folder",
+				Agent:            launcher,
+				AgentEnvironment: launcher.Environment(),
+				Command:          launcher.Command("hello"),
+				Detached:         true,
+				Container:        tt.container,
+				ContainerImage:   "ghcr.io/acme/vibe-dev:latest",
 			})
 			require.NoError(t, err)
 			config, ok := envValue(sm.LastStart.Env, "OPENCODE_CONFIG_CONTENT")

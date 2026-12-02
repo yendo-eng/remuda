@@ -252,16 +252,19 @@ func (k Remuda) Vibe(ctx context.Context, cmd VibeCommand) error {
 
 	agentCommand := agent.Command(prompt)
 	var agentArgs []string
+	var agentEnvironment map[string]string
 	if cmd.AgentCmd == "" {
 		extraArgs := slices.Concat(cmd.AgentArgs, sessionAgentArgs(k.Multiplexer, cmd.Detached, agentName))
 		agentCommand = agent.Command(prompt, extraArgs...)
 		agentArgs = agent.Arguments("", extraArgs...)
+		agentEnvironment = agent.Environment()
 	}
 
 	_, err = k.launchAgentSession(agentLaunchCommand{
 		Workspace:           workspaceAbs,
 		SessionName:         sessionName,
 		Agent:               agent,
+		AgentEnvironment:    agentEnvironment,
 		Model:               cmd.Model,
 		Command:             agentCommand,
 		Args:                agentArgs,
@@ -354,7 +357,7 @@ func (k Remuda) composeLaunchCommand(
 		containerOpts = append(containerOpts, inheritOpts...)
 	}
 	containerOpts = append([]string{"-e", "BD_ACTOR"}, containerOpts...)
-	agentEnvironment := cmd.Agent.Environment()
+	agentEnvironment := cmd.AgentEnvironment
 	agentEnvNames := make([]string, 0, len(agentEnvironment))
 	for name := range agentEnvironment {
 		agentEnvNames = append(agentEnvNames, name)
