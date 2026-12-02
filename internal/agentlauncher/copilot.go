@@ -2,6 +2,61 @@ package agentlauncher
 
 import "strings"
 
+// Model IDs are from the host account's `--model` picker in Copilot CLI 1.0.118.
+// Availability can vary by account plan and policy.
+var copilotSupportedModels = []string{
+	"claude-fable-5",
+	"claude-fable-5.1",
+	"claude-fable-5.2",
+	"claude-haiku-4.5",
+	"claude-haiku-5.5",
+	"claude-opus-4.5",
+	"claude-opus-4.6",
+	"claude-opus-4.7",
+	"claude-opus-4.8",
+	"claude-opus-4.8-fast",
+	"claude-opus-5",
+	"claude-opus-5.5",
+	"claude-sonnet-4.5",
+	"claude-sonnet-4.6",
+	"claude-sonnet-5",
+	"claude-sonnet-5.5",
+	"fusion",
+	"gemini-3.1-pro-preview",
+	"gemini-3.5-flash",
+	"gemini-3.6-flash",
+	"gemini-3.7-flash",
+	"gemini-3.8-flash",
+	"gemini-4-argon",
+	"gemini-4-carbon",
+	"gemini-4-hydrogen",
+	"gemini-4-neon",
+	"gpt-5-mini",
+	"gpt-5.3-codex",
+	"gpt-5.4",
+	"gpt-5.4-mini",
+	"gpt-5.5",
+	"gpt-5.6-luna",
+	"gpt-5.6-sol",
+	"gpt-5.6-terra",
+	"gpt-6-astra",
+	"gpt-6-luna",
+	"gpt-6-sol",
+	"gpt-6.1-sol",
+	"gpt-6.1-terra",
+	"gpt-6.2-astra",
+	"gpt-6.2-sol",
+	"grok-4.5",
+	"grok-4.6",
+	"grok-4.7",
+	"kimi-k2.7-code",
+	"kimi-k3",
+	"mai-code-1.1-flash",
+	"mai-code-1.1-flash-picker",
+	"mai-code-2",
+	"mai-code-2-flash",
+}
+
 // copilotLauncher builds the command for the GitHub Copilot CLI.
 type copilotLauncher struct {
 	Model          string
@@ -65,4 +120,6 @@ func (c copilotLauncher) WithRemoteControl(sessionName string) (AgentLauncher, b
 	return c, false
 }
 
-func (copilotLauncher) SupportedModels() []string { return nil }
+func (copilotLauncher) SupportedModels() []string {
+	return append([]string(nil), copilotSupportedModels...)
+}
