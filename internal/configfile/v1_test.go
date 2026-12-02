@@ -49,6 +49,92 @@ profiles:
 	require.Equal(t, "gpt-5", *teamProfile.Model)
 }
 
+func TestParseV1_ValidProfilePools(t *testing.T) {
+	t.Parallel()
+	cfg, err := ParseV1([]byte(`version: 1
+profiles:
+  review-opus:
+    agent: claude
+  review-neon:
+    agent: copilot
+    model: gemini-4-neon
+profile_pools:
+  review:
+    - review-opus
+    - review-neon
+    - review-opus
+per_repo:
+  acme/utils:
+    profile: review
+`))
+	require.NoError(t, err)
+	require.NotNil(t, cfg)
+	require.Equal(t, map[string][]string{
+		"review": {"review-opus", "review-neon", "review-opus"},
+	}, cfg.ProfilePools)
+}
+
+func TestParseV1_InvalidProfilePools(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		yaml string
+		want string
+	}{
+		{
+			name: "empty pool",
+			yaml: `version: 1
+profiles:
+  fast: {}
+profile_pools:
+  review: []
+`,
+			want: `profile_pools["review"]: pool must contain at least one profile`,
+		},
+		{
+			name: "unknown profile",
+			yaml: `version: 1
+profiles:
+  fast: {}
+profile_pools:
+  review:
+    - missing
+`,
+			want: `profile_pools["review"][0]: unknown profile "missing"`,
+		},
+		{
+			name: "name collides with profile",
+			yaml: `version: 1
+profiles:
+  review: {}
+profile_pools:
+  review:
+    - review
+`,
+			want: `profile_pools["review"]: name collides with a profile`,
+		},
+		{
+			name: "invalid pool name",
+			yaml: `version: 1
+profiles:
+  fast: {}
+profile_pools:
+  "bad name":
+    - fast
+`,
+			want: `profile_pools["bad name"]`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := ParseV1([]byte(tt.yaml))
+			require.ErrorContains(t, err, tt.want)
+		})
+	}
+}
+
 func TestParseV1_JiraConfigRoundTrip(t *testing.T) {
 	yaml := `version: 1
 jira:

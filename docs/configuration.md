@@ -173,6 +173,17 @@ profiles:
     yolo: true
     isolation:
       enabled: true
+  "review-opus":
+    agent: claude
+    model: opus
+  "review-neon":
+    agent: copilot
+    model: gemini-4-neon
+
+profile_pools:
+  review:
+    - review-opus
+    - review-neon
 
 repos:
   base_dir: "~/.remuda/repos"
@@ -219,8 +230,10 @@ The old `.jira.d/config.yml` discovery flow is no longer used.
 
 Profiles are named bundles of defaults that you can apply with `--profile` or
 the `REMUDA_PROFILE` environment variable, or select automatically per repo with
-`per_repo.<slug>.profile`. For profile-capable commands (`vibe`, `vibe-check`,
-`session resume`), profile selection precedence is:
+`per_repo.<slug>.profile`. A profile pool is a named list of profiles.
+Repeated profile names are allowed for rough weighting. Pool members must name
+profiles defined under `profiles`. For profile-capable commands (`vibe`,
+`vibe-check`, `session resume`), profile selection precedence is:
 
 1. `--profile`
 2. `REMUDA_PROFILE`

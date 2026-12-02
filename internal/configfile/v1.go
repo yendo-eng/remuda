@@ -20,13 +20,14 @@ const Version1 = 1
 type V1 struct {
 	Version int `yaml:"version"`
 
-	Repos      *ReposV1              `yaml:"repos,omitempty"`
-	Session    *SessionV1            `yaml:"session,omitempty"`
-	Workspaces *WorkspacesV1         `yaml:"workspaces,omitempty"`
-	Jira       *JiraV1               `yaml:"jira,omitempty"`
-	Defaults   *DefaultsV1           `yaml:"defaults,omitempty"`
-	Profiles   map[string]DefaultsV1 `yaml:"profiles,omitempty"`
-	PerRepo    map[string]OverlayV1  `yaml:"per_repo,omitempty"`
+	Repos        *ReposV1              `yaml:"repos,omitempty"`
+	Session      *SessionV1            `yaml:"session,omitempty"`
+	Workspaces   *WorkspacesV1         `yaml:"workspaces,omitempty"`
+	Jira         *JiraV1               `yaml:"jira,omitempty"`
+	Defaults     *DefaultsV1           `yaml:"defaults,omitempty"`
+	Profiles     map[string]DefaultsV1 `yaml:"profiles,omitempty"`
+	ProfilePools map[string][]string   `yaml:"profile_pools,omitempty"`
+	PerRepo      map[string]OverlayV1  `yaml:"per_repo,omitempty"`
 }
 
 type ReposV1 struct {
@@ -268,6 +269,22 @@ func (c V1) Validate() error {
 		}
 		if err := defaults.validate(fmt.Sprintf("profiles[%q]", name)); err != nil {
 			return err
+		}
+	}
+	for name, profiles := range c.ProfilePools {
+		if err := validateProfileName(name); err != nil {
+			return pkgerrors.Wrapf(err, "profile_pools[%q]", name)
+		}
+		if _, ok := c.Profiles[name]; ok {
+			return pkgerrors.Errorf("profile_pools[%q]: name collides with a profile", name)
+		}
+		if len(profiles) == 0 {
+			return pkgerrors.Errorf("profile_pools[%q]: pool must contain at least one profile", name)
+		}
+		for index, profile := range profiles {
+			if _, ok := c.Profiles[profile]; !ok {
+				return pkgerrors.Errorf("profile_pools[%q][%d]: unknown profile %q", name, index, profile)
+			}
 		}
 	}
 
