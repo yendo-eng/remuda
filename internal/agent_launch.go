@@ -25,11 +25,13 @@ type agentLaunchCommand struct {
 
 	// Agent is the session's agent and the source of its container env and
 	// mounts; Command and Args may come from a custom command instead.
-	Agent   agentlauncher.AgentLauncher
-	Model   string
-	Command string
-	Args    []string
-	Prompt  string
+	Agent agentlauncher.AgentLauncher
+	// AgentEnvironment is set only when Command comes from Agent.
+	AgentEnvironment map[string]string
+	Model            string
+	Command          string
+	Args             []string
+	Prompt           string
 
 	Detached bool
 	Attach   bool
@@ -110,7 +112,7 @@ func (k Remuda) launchAgentSession(cmd agentLaunchCommand) (agentLaunchResult, e
 	// OPENAI_API_KEY never appear in shell history, multiplexer buffers, or logs.
 	startCmd := fmt.Sprintf("cd %s && %s", shell.SingleQuote(workspaceAbs), launchCmd)
 	startCmd = wrapWithCrashRecoverySleep(startCmd)
-	agentEnv := cmd.Agent.Environment()
+	agentEnv := cmd.AgentEnvironment
 	launchEnvNames := make([]string, 0, len(cmd.EnvOverrides)+len(agentEnv))
 	for key := range cmd.EnvOverrides {
 		launchEnvNames = append(launchEnvNames, key)
@@ -176,7 +178,7 @@ func (k Remuda) launchEnvProvider(cmd agentLaunchCommand, sessionName string) en
 		}
 		provider.Setenv(key, value)
 	}
-	for key, value := range cmd.Agent.Environment() {
+	for key, value := range cmd.AgentEnvironment {
 		provider.Setenv(key, value)
 	}
 
