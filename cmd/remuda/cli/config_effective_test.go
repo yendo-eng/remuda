@@ -83,6 +83,35 @@ per_repo:
 	require.Empty(t, eff.Strings("defaults.no_use"))
 }
 
+func TestApplyRepoOverlays_ResolvesProfilePoolOnce(t *testing.T) {
+	t.Parallel()
+	cfg := parseTestConfig(t, `
+version: 1
+profiles:
+  fast:
+    model: gpt-5.6-luna
+  strong:
+    model: gpt-5.6-astra
+profile_pools:
+  review:
+    - fast
+    - strong
+`)
+	ctx := newTestContextWithEnv(t, EnvMap{})
+	newTestInvocation(t, &ctx, cfg, true, []string{"--profile", "review"}, nil)
+	picks := 0
+	ctx.inv.app.profilePoolPicker = func(profiles []string) string {
+		picks++
+		require.Equal(t, []string{"fast", "strong"}, profiles)
+		return "strong"
+	}
+
+	require.NoError(t, ctx.ApplyRepoOverlays("acme/utils"))
+	require.Equal(t, "gpt-5.6-astra", ctx.EffectiveConfig().String("defaults.model"))
+	require.NoError(t, ctx.ApplyRepoOverlays("acme/utils"))
+	require.Equal(t, 1, picks)
+}
+
 func TestNewEffectiveConfig_PerRepoAgentArgsReplacePerAgent(t *testing.T) {
 	t.Parallel()
 	cfg := parseTestConfig(t, `
@@ -110,10 +139,10 @@ func TestNewEffectiveConfig_UnknownProfileErrors(t *testing.T) {
 	cfg := parseTestConfig(t, "version: 1\n")
 
 	_, err := newEffectiveConfig(cfg, "", profileRef{Name: "missing"}, nil)
-	require.ErrorContains(t, err, `unknown profile "missing"`)
+	require.ErrorContains(t, err, `unknown profile or pool "missing"`)
 
 	_, err = newEffectiveConfig(cfg, "", profileRef{Name: "missing", PerRepoSlug: "acme/utils"}, nil)
-	require.ErrorContains(t, err, `per_repo["acme/utils"].profile references unknown profile "missing"`)
+	require.ErrorContains(t, err, `per_repo["acme/utils"].profile references unknown profile or pool "missing"`)
 }
 
 func TestNewEffectiveConfig_ProfileWithoutConfigErrors(t *testing.T) {

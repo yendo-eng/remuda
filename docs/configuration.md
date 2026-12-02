@@ -35,9 +35,9 @@ or populate values automatically, but you can configure them explicitly:
 - `REMUDA_JIRA_USER` – Jira user/email used by `--jira` context authentication.
 - `REMUDA_JIRA_API_TOKEN` / `REMUDA_JIRA_TOKEN` – Jira API token used by
   `--jira` context authentication.
-- `REMUDA_PROFILE` – apply a named profile from `config.yaml` for `vibe`,
-  `vibe-check`, and `session resume`. `--profile` overrides this value, and
-  this env var overrides `per_repo.<slug>.profile`.
+- `REMUDA_PROFILE` – apply a named profile or profile pool from `config.yaml`
+  for `vibe`, `vibe-check`, and `session resume`. `--profile` overrides this
+  value, and this env var overrides `per_repo.<slug>.profile`.
 - `REMUDA_EDITOR` – command invoked by `remuda workspaces edit`. If unset, Remuda
   falls back to `VISUAL`, then `EDITOR`. The value is passed to your shell so
   you can include flags (eg. `export REMUDA_EDITOR='code --wait'`).
@@ -230,7 +230,8 @@ The old `.jira.d/config.yml` discovery flow is no longer used.
 
 Profiles are named bundles of defaults that you can apply with `--profile` or
 the `REMUDA_PROFILE` environment variable, or select automatically per repo with
-`per_repo.<slug>.profile`. A profile pool is a named list of profiles.
+`per_repo.<slug>.profile`. A profile pool is a named list of profiles; selecting
+the pool name chooses one listed profile uniformly at random for that invocation.
 Repeated profile names are allowed for rough weighting. Pool members must name
 profiles defined under `profiles`. For profile-capable commands (`vibe`,
 `vibe-check`, `session resume`), profile selection precedence is:
@@ -241,7 +242,8 @@ profiles defined under `profiles`. For profile-capable commands (`vibe`,
 4. none
 
 After selection, the chosen profile overrides top-level defaults and per-repo
-defaults, while explicit command flags still win.
+defaults, while explicit command flags still win. `--profile`, `REMUDA_PROFILE`,
+and `per_repo.<slug>.profile` accept either a profile or pool name.
 
 Allowed fields (same as `defaults`, plus `yolo`):
 

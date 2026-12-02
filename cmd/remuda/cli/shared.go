@@ -494,7 +494,7 @@ func (o *ExperimentsOption) registerPersistent(cmd *cobra.Command, fl *flagSet) 
 // commands. REMUDA_PROFILE and per_repo profile selection are handled by
 // selectProfile, not by flag binding.
 func registerProfileFlag(cmd *cobra.Command, target *string) {
-	cmd.Flags().StringVarP(target, "profile", "p", "", "Config profile name to apply from config.yaml (profiles section).")
+	cmd.Flags().StringVarP(target, "profile", "p", "", "Config profile or profile pool name to apply from config.yaml.")
 	registerProfileNameCompletion(cmd, "profile")
 }
 
