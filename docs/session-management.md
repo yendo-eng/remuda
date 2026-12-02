@@ -124,7 +124,11 @@ Manifests written with an older schema version cannot be resumed. Delete
 Resume settings resolve in this order: typed flags, environment variables,
 the selected profile, the manifest, per-repo defaults, then base config.
 Profiles selected through `--profile`, `REMUDA_PROFILE`, or
-`per_repo.<slug>.profile` override manifest values field by field.
+`per_repo.<slug>.profile` override manifest values field by field. If the
+selection names a profile pool and the workspace has a manifest, the pool is
+not rolled or applied again; the manifest already records the concrete settings
+used when the workspace was launched. Without a manifest, the pool is resolved
+once after the workspace is selected.
 
 Workspaces without a manifest use the defaults below.
 

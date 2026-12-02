@@ -41,8 +41,9 @@ func (a *app) sessionResumeCmd() *cobra.Command {
 				c.Prompt = args[1]
 			}
 			err := a.prepare(cmd, prepareOpts{
-				fl:       fl,
-				profiled: true,
+				fl:            fl,
+				profiled:      true,
+				sessionResume: true,
 				slugFn: func() string {
 					if c.Pick || strings.TrimSpace(c.WorkspaceDir) == "" {
 						return ""
@@ -156,7 +157,7 @@ func (c *SessionResumeCmd) Run(ctx Context) error {
 	}
 	// The selected workspace determines its repo, profile, and manifest layers.
 	slug := repoSlugFromWorkspacePath(ctx, ctx.ConfigFile, selectedAbs)
-	if err := ctx.applyRepoOverlaysWithManifest(slug, manifestLayer); err != nil {
+	if err := ctx.applyRepoOverlaysWithManifest(slug, manifestLayer, true); err != nil {
 		return err
 	}
 

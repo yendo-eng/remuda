@@ -296,10 +296,13 @@ profiles:
     model: gpt-5
   review:
     agent: claude
+profile_pools:
+  review-pool:
+    - fast
 `)
 
 	got := runComplete(t, cli.EnvMap{}, home, "vibe", "--profile", "")
-	require.Equal(t, []string{"fast", "review"}, got)
+	require.Equal(t, []string{"fast", "review", "review-pool"}, got)
 }
 
 func TestCompleteRepoAliases_FromConfig(t *testing.T) {

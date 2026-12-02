@@ -25,13 +25,16 @@ type Context struct {
 // explicitly, the effective (overlay-merged) config view, and the hooks
 // needed to re-resolve overlays after interactive repo selection.
 type invocation struct {
-	app      *app
-	cmd      *cobra.Command
-	rs       *flagResolution
-	eff      *koanf.Koanf
-	env      EnvProvider
-	slug     string
-	profiled bool
+	app             *app
+	cmd             *cobra.Command
+	rs              *flagResolution
+	eff             *koanf.Koanf
+	env             EnvProvider
+	slug            string
+	profiled        bool
+	sessionResume   bool
+	selectedProfile profileRef
+	resolvedProfile profileRef
 }
 
 // FlagExplicit reports whether the user set the flag on the command line
@@ -62,14 +65,14 @@ func (c Context) EffectiveConfig() *koanf.Koanf {
 // ApplyRepoOverlays re-resolves flags with the per_repo/profile overlays for
 // a repo slug discovered mid-run (interactive selection, --pick).
 func (c Context) ApplyRepoOverlays(slug string) error {
-	return c.applyRepoOverlaysWithManifest(slug, nil)
+	return c.applyRepoOverlaysWithManifest(slug, nil, false)
 }
 
-func (c Context) applyRepoOverlaysWithManifest(slug string, manifest *configfile.DefaultsV1) error {
+func (c Context) applyRepoOverlaysWithManifest(slug string, manifest *configfile.DefaultsV1, manifestLookupComplete bool) error {
 	if c.inv == nil {
 		return nil
 	}
-	return c.inv.app.applyRepoOverlaysWithManifest(slug, manifest)
+	return c.inv.app.applyRepoOverlaysWithManifest(slug, manifest, manifestLookupComplete)
 }
 
 func NewContext(

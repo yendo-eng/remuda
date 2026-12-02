@@ -15,6 +15,12 @@ import (
 )
 
 func runVibeWithConfig(t *testing.T, configYAML string, args ...string) string {
+	command, err := runVibeWithConfigAndEnv(t, configYAML, nil, args...)
+	require.NoError(t, err)
+	return command
+}
+
+func runVibeWithConfigAndEnv(t *testing.T, configYAML string, env EnvMap, args ...string) (string, error) {
 	t.Helper()
 
 	configPath := filepath.Join(t.TempDir(), "config.yaml")
@@ -31,7 +37,7 @@ func runVibeWithConfig(t *testing.T, configYAML string, args ...string) string {
 	ctx := NewContext(
 		context.Background(),
 		remuda,
-		WithEnv(EnvMap{"REMUDA_CONFIG": configPath}),
+		WithEnv(withConfigPath(env, configPath)),
 		WithHomeDir(t.TempDir()),
 		WithWorkingDir(t.TempDir()),
 	)
@@ -41,9 +47,58 @@ func runVibeWithConfig(t *testing.T, configYAML string, args ...string) string {
 
 	runArgs := []string{"vibe", "--in", workspace}
 	runArgs = append(runArgs, args...)
-	require.NoError(t, Run(ctx, runArgs))
+	if err := Run(ctx, runArgs); err != nil {
+		return "", err
+	}
 	require.NotEmpty(t, mgr.LastStart.Command)
-	return mgr.LastStart.Command
+	return mgr.LastStart.Command, nil
+}
+
+func withConfigPath(env EnvMap, configPath string) EnvMap {
+	result := EnvMap{"REMUDA_CONFIG": configPath}
+	for name, value := range env {
+		result[name] = value
+	}
+	return result
+}
+
+func TestVibe_ProfilePools(t *testing.T) {
+	t.Parallel()
+	configYAML := `version: 1
+profiles:
+  fast:
+    agent: codex
+    model: gpt-5.6-luna
+profile_pools:
+  review:
+    - fast
+per_repo:
+  owner/repo:
+    profile: review
+`
+	tests := []struct {
+		name string
+		env  EnvMap
+		args []string
+	}{
+		{name: "flag", args: []string{"--profile", "review", "hello"}},
+		{name: "environment", env: EnvMap{"REMUDA_PROFILE": "review"}, args: []string{"hello"}},
+		{name: "per repo", args: []string{"hello"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			command, err := runVibeWithConfigAndEnv(t, configYAML, tt.env, tt.args...)
+			require.NoError(t, err)
+			require.Contains(t, command, "--model 'gpt-5.6-luna'")
+		})
+	}
+}
+
+func TestVibe_UnknownProfileErrors(t *testing.T) {
+	t.Parallel()
+	_, err := runVibeWithConfigAndEnv(t, "version: 1\n", nil, "--profile", "missing", "hello")
+	require.ErrorContains(t, err, `unknown profile or pool "missing"`)
 }
 
 func TestVibe_AgentArgsFromGlobalConfig(t *testing.T) {

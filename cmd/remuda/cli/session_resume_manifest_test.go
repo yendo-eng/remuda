@@ -1,10 +1,12 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -79,7 +81,7 @@ func sessionManifestWithAllSettings() *internal.SessionManifest {
 	return manifest
 }
 
-func runSessionResumeWithConfig(t *testing.T, workspace, configYAML string, env EnvMap, args ...string) session.AgentStart {
+func runSessionResumeWithConfig(t *testing.T, workspace, configYAML string, env EnvMap, args ...string) (session.AgentStart, string) {
 	t.Helper()
 	if env == nil {
 		env = EnvMap{}
@@ -96,6 +98,8 @@ func runSessionResumeWithConfig(t *testing.T, workspace, configYAML string, env 
 	remuda := internal.NewRemuda(internal.Config{ReposBaseDir: base})
 	remuda.Git = noopGit{}
 	remuda.Docker = &docker.Mock{Running: true}
+	var stderr bytes.Buffer
+	remuda.IO.Err = &stderr
 
 	ctx := NewContext(
 		context.Background(),
@@ -111,7 +115,8 @@ func runSessionResumeWithConfig(t *testing.T, workspace, configYAML string, env 
 	runArgs := append([]string{"session", "resume", workspace}, args...)
 	require.NoError(t, Run(ctx, runArgs))
 	require.NotEmpty(t, mgr.LastStart.Command)
-	return mgr.LastStart
+	ansiEscape := regexp.MustCompile(`\x1b\[[0-9;]*m`)
+	return mgr.LastStart, ansiEscape.ReplaceAllString(stderr.String(), "")
 }
 
 func TestSessionResume(t *testing.T) {
@@ -130,6 +135,8 @@ func TestSessionResume(t *testing.T) {
 		wantForwardEnv []string
 		wantNoEnv      []string
 		promptAfter    string
+		wantPoolLog    bool
+		noPoolLog      bool
 	}{
 		{
 			name:     "defaults_from_manifest",
@@ -174,6 +181,47 @@ profiles:
 				"--dangerously-skip-permissions",
 			},
 			wantNotContain: []string{"--model 'claude-opus-4-8'"},
+		},
+		{
+			name:     "profile pool preserves manifest settings",
+			manifest: sessionManifest("claude", "claude-opus-4-8", true),
+			configYAML: `
+version: 1
+profiles:
+  codex:
+    agent: codex
+    model: gpt-5.6-luna
+profile_pools:
+  resume:
+    - codex
+`,
+			args: []string{"--profile", "resume"},
+			wantContains: []string{
+				"claude --continue",
+				"--model 'claude-opus-4-8'",
+			},
+			wantAgent: "claude",
+			noPoolLog: true,
+		},
+		{
+			name: "profile pool applies without a manifest",
+			configYAML: `
+version: 1
+profiles:
+  codex:
+    agent: codex
+    model: gpt-5.6-luna
+profile_pools:
+  resume:
+    - codex
+`,
+			args: []string{"--profile", "resume"},
+			wantContains: []string{
+				"codex resume --last",
+				"--model 'gpt-5.6-luna'",
+			},
+			wantAgent:   "codex",
+			wantPoolLog: true,
 		},
 		{
 			name:     "environment_overrides_manifest",
@@ -293,7 +341,7 @@ profiles:
 				writeTestManifest(t, workspace, *tt.manifest)
 			}
 
-			start := runSessionResumeWithConfig(t, workspace, tt.configYAML, tt.env, tt.args...)
+			start, stderr := runSessionResumeWithConfig(t, workspace, tt.configYAML, tt.env, tt.args...)
 			for _, want := range tt.wantContains {
 				require.Contains(t, start.Command, want)
 			}
@@ -311,6 +359,12 @@ profiles:
 			}
 			for _, env := range tt.wantNoEnv {
 				require.NotContains(t, start.ForwardEnv, env)
+			}
+			if tt.wantPoolLog {
+				require.Contains(t, stderr, "resolved profile pool pool=resume profile=codex")
+			}
+			if tt.noPoolLog {
+				require.NotContains(t, stderr, "resolved profile pool")
 			}
 			if tt.promptAfter != "" {
 				userPromptAt := strings.Index(start.Prompt, tt.args[0])

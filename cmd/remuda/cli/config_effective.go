@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"math/rand/v2"
 	"strings"
 
 	kyaml "github.com/knadh/koanf/parsers/yaml"
@@ -17,6 +18,21 @@ type profileRef struct {
 	Name string
 	// PerRepoSlug is set when the profile was selected by per_repo.<slug>.profile.
 	PerRepoSlug string
+}
+
+type profilePoolPicker func([]string) string
+
+//nolint:gosec // G404: profile pool choice is not security-sensitive.
+func randomProfilePoolPicker(profiles []string) string {
+	return profiles[rand.IntN(len(profiles))]
+}
+
+func isProfilePool(cfg *configfile.V1, name string) bool {
+	if cfg == nil {
+		return false
+	}
+	_, ok := cfg.ProfilePools[name]
+	return ok
 }
 
 // selectProfile picks the active profile: explicit --profile flag, then
@@ -57,6 +73,7 @@ func newEffectiveConfig(cfg *configfile.V1, slug string, profile profileRef, man
 		base := *cfg
 		base.PerRepo = nil
 		base.Profiles = nil
+		base.ProfilePools = nil
 		if err := loadIntoKoanf(k, base); err != nil {
 			return nil, err
 		}
@@ -97,11 +114,11 @@ func newEffectiveConfig(cfg *configfile.V1, slug string, profile profileRef, man
 		if !ok {
 			if profile.PerRepoSlug != "" {
 				return nil, pkgerrors.Errorf(
-					"per_repo[%q].profile references unknown profile %q; define it under profiles in config.yaml",
+					"per_repo[%q].profile references unknown profile or pool %q; define profiles under profiles or pools under profile_pools in config.yaml",
 					profile.PerRepoSlug, profile.Name,
 				)
 			}
-			return nil, pkgerrors.Errorf("unknown profile %q; define it under profiles in config.yaml", profile.Name)
+			return nil, pkgerrors.Errorf("unknown profile or pool %q; define profiles under profiles or pools under profile_pools in config.yaml", profile.Name)
 		}
 		if err := loadIntoKoanf(k, configfile.V1{Defaults: &defaults}); err != nil {
 			return nil, err

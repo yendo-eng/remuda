@@ -31,6 +31,7 @@ type app struct {
 	version            string
 	cfg                *configfile.V1
 	multiplexerFactory MultiplexerFactory
+	profilePoolPicker  profilePoolPicker
 
 	rootFlags                *flagSet
 	experiments              ExperimentsOption
@@ -46,7 +47,8 @@ type prepareOpts struct {
 	// per_repo overlays can apply. Runs after base env/config resolution.
 	slugFn func() string
 	// profiled marks commands that honor --profile / REMUDA_PROFILE.
-	profiled bool
+	profiled      bool
+	sessionResume bool
 }
 
 // prepare resolves flags for the current command: snapshot explicit flags,
@@ -66,11 +68,12 @@ func (a *app) prepare(cmd *cobra.Command, opts prepareOpts) error {
 
 	env := a.cliCtx.env()
 	a.cliCtx.inv = &invocation{
-		app:      a,
-		cmd:      cmd,
-		rs:       rs,
-		env:      env,
-		profiled: opts.profiled,
+		app:           a,
+		cmd:           cmd,
+		rs:            rs,
+		env:           env,
+		profiled:      opts.profiled,
+		sessionResume: opts.sessionResume,
 	}
 
 	base, err := newEffectiveConfig(a.cfg, "", profileRef{}, nil)
@@ -131,21 +134,37 @@ func (a *app) warnRetiredExperiment(name string) {
 // applyRepoOverlays re-resolves flags with per_repo/profile overlays for the
 // given slug. Also invoked after interactive repo selection (FTUE, --pick).
 func (a *app) applyRepoOverlays(slug string) error {
-	return a.applyRepoOverlaysWithManifest(slug, nil)
+	return a.applyRepoOverlaysWithManifest(slug, nil, false)
 }
 
-func (a *app) applyRepoOverlaysWithManifest(slug string, manifest *configfile.DefaultsV1) error {
+func (a *app) applyRepoOverlaysWithManifest(slug string, manifest *configfile.DefaultsV1, manifestLookupComplete bool) error {
 	inv := a.cliCtx.inv
-	profile := profileRef{}
+	selectedProfile := profileRef{}
 	if inv.profiled {
 		flagValue := ""
 		if fl := inv.cmd.Flags().Lookup("profile"); fl != nil {
 			flagValue = fl.Value.String()
 		}
-		profile = selectProfile(flagValue, inv.rs.flagExplicit("profile"), inv.env, a.cfg, slug)
+		selectedProfile = selectProfile(flagValue, inv.rs.flagExplicit("profile"), inv.env, a.cfg, slug)
+	}
+	poolSelected := isProfilePool(a.cfg, selectedProfile.Name)
+	skipPool := inv.sessionResume && poolSelected && (!manifestLookupComplete || manifest != nil)
+	if skipPool {
+		inv.resolvedProfile = profileRef{}
+	} else if selectedProfile != inv.selectedProfile {
+		inv.selectedProfile = selectedProfile
+		inv.resolvedProfile = selectedProfile
+		if poolSelected {
+			inv.resolvedProfile.Name = a.profilePoolPicker(a.cfg.ProfilePools[selectedProfile.Name])
+			logger := logging.FromContext(a.cliCtx.ctx)
+			logger.Info().
+				Str("pool", selectedProfile.Name).
+				Str("profile", inv.resolvedProfile.Name).
+				Msg("resolved profile pool")
+		}
 	}
 
-	eff, err := newEffectiveConfig(a.cfg, slug, profile, manifest)
+	eff, err := newEffectiveConfig(a.cfg, slug, inv.resolvedProfile, manifest)
 	if err != nil {
 		return err
 	}
@@ -399,6 +418,7 @@ func Run(cliCtx Context, args []string) error {
 		version:            version,
 		cfg:                cfg,
 		multiplexerFactory: multiplexerFactory,
+		profilePoolPicker:  randomProfilePoolPicker,
 	}
 	root := a.buildRoot()
 	root.SetArgs(args)

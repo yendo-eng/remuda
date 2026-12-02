@@ -103,12 +103,18 @@ func registerRepoAliasCompletion(cmd *cobra.Command, flag string) {
 func registerProfileNameCompletion(cmd *cobra.Command, flag string) {
 	registerFlagCompletion(cmd, flag, func(c *cobra.Command, _ string) []string {
 		cliCtx := contextFromCompletion(c)
-		if cliCtx == nil || cliCtx.ConfigFile == nil || len(cliCtx.ConfigFile.Profiles) == 0 {
+		if cliCtx == nil || cliCtx.ConfigFile == nil {
 			return nil
 		}
-		names := make([]string, 0, len(cliCtx.ConfigFile.Profiles))
+		names := make([]string, 0, len(cliCtx.ConfigFile.Profiles)+len(cliCtx.ConfigFile.ProfilePools))
 		for name := range cliCtx.ConfigFile.Profiles {
 			names = append(names, name)
+		}
+		for name := range cliCtx.ConfigFile.ProfilePools {
+			names = append(names, name)
+		}
+		if len(names) == 0 {
+			return nil
 		}
 		sort.Strings(names)
 		return names
