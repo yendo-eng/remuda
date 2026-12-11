@@ -199,6 +199,7 @@ func (c *SessionResumeCmd) Run(ctx Context) error {
 		Agent:               agentName,
 		Model:               c.Model,
 		AgentCmd:            c.AgentCmd,
+		AgentArgs:           effectiveAgentArgsFromKoanf(ctx.EffectiveConfig(), agentName, c.AgentArg),
 		Prompt:              prompt,
 		BeforePrompt:        beforePrompt,
 		AfterPrompt:         afterPrompt,

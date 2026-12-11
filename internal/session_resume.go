@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	pkgerrors "github.com/pkg/errors"
@@ -18,7 +19,8 @@ type SessionResumeCommand struct {
 	// Model overrides the resume model when supported.
 	Model string
 	// AgentCmd overrides the built-in resume command entirely.
-	AgentCmd string
+	AgentCmd  string
+	AgentArgs []string
 	// Prompt is injected into the resumed conversation when provided.
 	Prompt string
 	// BeforePrompt is prepended to Prompt in order.
@@ -73,7 +75,7 @@ func (k Remuda) SessionResume(ctx context.Context, cmd SessionResumeCommand) err
 	var agentEnvironment map[string]string
 	prompt := assemblePrompt(cmd.BeforePrompt, cmd.Prompt, cmd.AfterPrompt)
 	if agentCmd == "" {
-		extraArgs := sessionAgentArgs(k.Multiplexer, cmd.Detached, agentName)
+		extraArgs := slices.Concat(cmd.AgentArgs, sessionAgentArgs(k.Multiplexer, cmd.Detached, agentName))
 		agent, err = agentlauncher.Resume(agentName, model, cmd.ReasoningLevel, cmd.Yolo)
 		if err != nil {
 			return err
