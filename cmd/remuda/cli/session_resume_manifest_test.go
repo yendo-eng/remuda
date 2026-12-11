@@ -69,6 +69,7 @@ func sessionManifestWithAllSettings() *internal.SessionManifest {
 	isolationInheritEnv := []string{"MANIFEST_TOKEN"}
 	manifest.Defaults.ReasoningLevel = &reasoningLevel
 	manifest.Defaults.AgentCmd = &agentCmd
+	manifest.Defaults.AgentArgs["claude"] = []string{"--verbose"}
 	manifest.Defaults.UsePrompts = &usePrompts
 	manifest.Defaults.UsePromptsPosition = &usePosition
 	manifest.Defaults.Isolation = &configfile.IsolationV1{
@@ -130,6 +131,7 @@ func TestSessionResume(t *testing.T) {
 		args           []string
 		wantContains   []string
 		wantNotContain []string
+		wantArg        string
 		wantAgent      string
 		wantContainer  bool
 		wantForwardEnv []string
@@ -299,6 +301,7 @@ defaults:
 			wantNotContain: []string{"from-base-config", "base-image", "--memory=1g"},
 			wantAgent:      "claude",
 			wantContainer:  true,
+			wantArg:        "--verbose",
 			wantForwardEnv: []string{"MANIFEST_TOKEN"},
 			wantNoEnv:      []string{"BASE_TOKEN"},
 			promptAfter:    "When you finish the requested work, open a GitHub Pull Request",
@@ -314,7 +317,8 @@ profiles:
     model: claude-sonnet-4-6
     yolo: true
 `,
-			args: []string{"--profile", "resume", "--agent", "codex", "--model", "gpt-5.6-luna", "--no-yolo"},
+			args:    []string{"--profile", "resume", "--agent", "codex", "--model", "gpt-5.6-luna", "--no-yolo", "--agent-arg=--offline"},
+			wantArg: "--offline",
 			wantContains: []string{
 				"codex resume --last",
 				"--model 'gpt-5.6-luna'",
@@ -347,6 +351,10 @@ profiles:
 			}
 			for _, notWant := range tt.wantNotContain {
 				require.NotContains(t, start.Command, notWant)
+			}
+			if tt.wantArg != "" {
+				require.Contains(t, start.Args, tt.wantArg)
+				require.Contains(t, start.Command, tt.wantArg)
 			}
 			if tt.wantAgent != "" {
 				require.Equal(t, tt.wantAgent, start.Agent)
