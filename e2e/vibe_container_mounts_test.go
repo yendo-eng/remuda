@@ -80,6 +80,20 @@ func TestVibeContainerMountsAgentState(t *testing.T) {
 			},
 		},
 		{
+			name:      "agy",
+			agent:     "agy",
+			homePaths: []string{".gemini/"},
+			want: func(home string) []string {
+				return []string{"-v", filepath.Join(home, ".gemini") + ":/root/.gemini:rw"}
+			},
+		},
+		{
+			name:      "agy state of the wrong type",
+			agent:     "agy",
+			homePaths: []string{".gemini"},
+			want:      func(string) []string { return nil },
+		},
+		{
 			name:      "bash",
 			agent:     "bash",
 			homePaths: []string{".claude/", ".claude.json", ".local/share/opencode/"},
@@ -190,7 +204,7 @@ func containerAgentStateMounts(t *testing.T, agent, apiKey string, homePaths []s
 		if flag == "-v" {
 			src, target, _ = strings.Cut(value, ":")
 		}
-		if !strings.HasPrefix(target, "/root/.codex") && !strings.HasPrefix(target, "/root/.claude") && !strings.HasPrefix(target, "/root/.local/share/opencode") && !strings.HasPrefix(target, "/root/.copilot/session-state") {
+		if !strings.HasPrefix(target, "/root/.codex") && !strings.HasPrefix(target, "/root/.claude") && !strings.HasPrefix(target, "/root/.local/share/opencode") && !strings.HasPrefix(target, "/root/.copilot/session-state") && !strings.HasPrefix(target, "/root/.gemini") {
 			continue
 		}
 		if src != "" {

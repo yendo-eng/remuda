@@ -382,9 +382,9 @@ type AgentSessionOptions struct {
 func (o *AgentSessionOptions) register(cmd *cobra.Command, fl *flagSet) {
 	o.SessionLaunchOptions.register(cmd, fl)
 	fs := cmd.Flags()
-	fs.StringVar(&o.Agent, "agent", "codex", "Built-in agent to use (codex|opencode|claude|copilot|bash).")
+	fs.StringVar(&o.Agent, "agent", "codex", "Built-in agent to use (codex|opencode|claude|copilot|agy|bash).")
 	fs.StringVar(&o.Model, "model", "", "Specific model to use. Use agent-default to omit any model flag and let the agent CLI choose its own default.")
-	fs.StringVar(&o.ReasoningLevel, "reasoning-level", "", "Reasoning level for codex/claude/copilot (none|minimal|low|medium|high|xhigh for codex; max|ultra for supported Codex models; low|medium|high|xhigh|max for claude).")
+	fs.StringVar(&o.ReasoningLevel, "reasoning-level", "", "Reasoning level for codex/claude/copilot/agy (none|minimal|low|medium|high|xhigh for codex; max|ultra for supported Codex models; low|medium|high|xhigh|max for claude; none|low|medium|high|xhigh|max for agy).")
 	fs.StringVar(&o.AgentCmd, "agent-cmd", "", "Override the agent command entirely.")
 	fs.StringArrayVar(&o.AgentArg, "agent-arg", nil, "Additional argument to append to the selected built-in agent command (repeatable). Ignored when --agent-cmd is set.")
 	fl.bind("agent", bindEnvs("REMUDA_AGENT"), bindKey("defaults.agent"), bindEnum(enums.ValidAgents...))
