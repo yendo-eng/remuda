@@ -54,6 +54,7 @@ Requirements:
     - [OpenCode](https://github.com/anomalyco/opencode)
     - [Claude Code](https://code.claude.com/docs/en/overview)
     - [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli)
+    - Google Antigravity CLI (`agy`)
     - You can also provide a custom agent command
 - Optional (feature-dependent):
   - [fzf](https://github.com/junegunn/fzf) for interactive selection flows
