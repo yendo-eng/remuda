@@ -23,7 +23,7 @@ func resolveReasoningLevel(logger zerolog.Logger, agentName, model, level string
 				Msg("reasoning level may not be supported by codex model")
 		}
 		return level
-	case agentlauncher.AgentClaude, agentlauncher.AgentCopilot:
+	case agentlauncher.AgentClaude, agentlauncher.AgentCopilot, agentlauncher.AgentAgy:
 		return level
 	case agentlauncher.AgentOpenCode:
 		logger.Warn().

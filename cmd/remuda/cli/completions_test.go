@@ -185,7 +185,7 @@ func TestCompleteAgent_ListsValidAgents(t *testing.T) {
 	home := t.TempDir()
 
 	got := runComplete(t, cli.EnvMap{}, home, "vibe", "--agent", "")
-	require.Equal(t, []string{"codex", "opencode", "claude", "copilot", "bash"}, got)
+	require.Equal(t, []string{"codex", "opencode", "claude", "copilot", "agy", "bash"}, got)
 }
 
 func TestCompleteSessionManager_ListsValidMultiplexers(t *testing.T) {

@@ -103,3 +103,9 @@ func TestSuggestedReasoningLevels_Claude(t *testing.T) {
 
 	require.Equal(t, ClaudeEffortLevels, SuggestedReasoningLevels("claude", ""))
 }
+
+func TestSuggestedReasoningLevels_Agy(t *testing.T) {
+	t.Parallel()
+
+	require.Equal(t, []string{"none", "low", "medium", "high", "xhigh", "max"}, SuggestedReasoningLevels("agy", ""))
+}

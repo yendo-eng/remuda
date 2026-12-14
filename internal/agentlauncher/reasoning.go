@@ -24,6 +24,16 @@ var ClaudeEffortLevels = []string{
 	"max",
 }
 
+// AgyEffortLevels is the canonical list of effort levels supported by agy.
+var AgyEffortLevels = []string{
+	"none",
+	"low",
+	"medium",
+	"high",
+	"xhigh",
+	"max",
+}
+
 // SupportedReasoningLevels returns the supported reasoning levels for the agent/model.
 func SupportedReasoningLevels(agent, model string) []string {
 	switch SupportedAgent(agent) {
@@ -48,11 +58,13 @@ func codexAdditionalReasoningLevels(model string) []string {
 
 // SuggestedReasoningLevels returns shell-completion suggestions for reasoning levels.
 //
-// Claude maps Remuda reasoning-level values directly to its --effort flag.
+// Claude and agy map Remuda reasoning-level values directly to their --effort flags.
 func SuggestedReasoningLevels(agent, model string) []string {
 	switch SupportedAgent(agent) {
 	case AgentClaude:
 		return append([]string(nil), ClaudeEffortLevels...)
+	case AgentAgy:
+		return append([]string(nil), AgyEffortLevels...)
 	default:
 		return SupportedReasoningLevels(agent, model)
 	}

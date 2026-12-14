@@ -253,6 +253,11 @@ func TestConfigLayeringSessionResumeAgent(t *testing.T) {
 			wantCommand:     "copilot --continue",
 		},
 		{
+			name:            "configured agy resumes as agy",
+			configuredAgent: "agy",
+			wantCommand:     "agy --continue",
+		},
+		{
 			name:            "configured opencode errors",
 			configuredAgent: "opencode",
 			wantErr:         `session resume unsupported for agent "opencode"`,
