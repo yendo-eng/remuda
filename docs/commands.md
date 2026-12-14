@@ -100,7 +100,7 @@ falls back to `session` if slug generation fails).
 
 Run `remuda vibe --help` for more options. Common flags:
 
-- `--agent codex|opencode|claude|copilot|bash` – pick between built-in agents (default: `codex`).
+- `--agent codex|opencode|claude|copilot|agy|bash` – pick between built-in agents (default: `codex`).
 - `--profile <name>` – apply a named profile from `config.yaml` as defaults (or set `REMUDA_PROFILE`). When neither is set, `per_repo.<slug>.profile` may select one based on the resolved repo.
 - `--model <m>` – pass a model override to the chosen agent when supported.
 - `--reasoning-level <level>` – set agent reasoning effort. For Codex this maps to
@@ -108,16 +108,19 @@ Run `remuda vibe --help` for more options. Common flags:
   `none|minimal|low|medium|high|xhigh` for older models and `max` or `ultra`
   for GPT-5.6 and GPT-6 models that support each level; unknown values are
   passed through with a warning for Codex to validate. For Claude this maps to
-  `--effort <level>`; for Copilot, to `--reasoning-effort <level>`.
+  `--effort <level>`; for Copilot, to `--reasoning-effort <level>`; for agy, to
+  `--effort <level>` (completion suggests `none|low|medium|high|xhigh|max`).
 - `--yolo` – enable agent-specific approval/sandbox bypass behavior. Codex maps
   this to `--dangerously-bypass-approvals-and-sandbox` plus
   `--dangerously-bypass-hook-trust`; Claude maps this to
   `--dangerously-skip-permissions`; Copilot maps this to `--allow-all` and sets
-  `COPILOT_ALLOW_ALL=true` so the working directory is trusted without a prompt.
+  `COPILOT_ALLOW_ALL=true` so the working directory is trusted without a prompt;
+  agy maps this to `--dangerously-skip-permissions`.
 - `--remote` – request agent remote control when supported. For Claude this maps
   to `--remote-control <session-name>`, where Remuda uses the run's session
-  name (`org/repo/workspace`) as the remote-control name. For non-Claude
-  agents, Remuda logs a warning and continues without remote control.
+  name (`org/repo/workspace`) as the remote-control name. For agy this maps to
+  `--remote-control`, which takes no name. For other agents, Remuda logs a
+  warning and continues without remote control.
 - `--agent-arg <arg>` – append an extra argument to the selected built-in agent
   command (repeatable). Config defaults can be set per agent with
   `defaults.agent_args.<agent>` (and per-repo overlays); CLI `--agent-arg`
@@ -165,6 +168,10 @@ Run `remuda vibe --help` for more options. Common flags:
   index, stays in the container.
   The launch fails if the host directory cannot be created. The image must
   include `@github/copilot`.
+- agy sessions using the Docker isolation runtime forward `GEMINI_API_KEY`, set
+  `AGY_CLI_DISABLE_AUTO_UPDATE=true`, and mount `~/.gemini` read-write at
+  `/root/.gemini` when present so agy auth, settings and conversations are
+  reused. The image must include `agy`.
 - Codex sessions using the Docker isolation runtime persist ChatGPT account
   logins (not API-key auth):
   when `OPENAI_API_KEY` is unset and `~/.codex/auth.json` exists, the whole

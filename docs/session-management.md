@@ -145,9 +145,12 @@ Default behavior:
   growing in the same host `~/.copilot/session-state/<session-id>/`. Opening one
   Copilot session from two processes at once is undefined, so do not open a
   worker's session on the host while its container is running.
+- If `REMUDA_AGENT=agy` or profile/config defaults resolve to `agy`, Remuda
+  resumes with `agy --continue`, which reopens the most recent agy conversation
+  for the workspace.
 - An agent that resolves to `opencode` or `bash` fails with a "resume
   unsupported" error instead of resuming with codex. Pass `--agent codex`,
-  `claude` or `copilot`, or a custom `--agent-cmd`.
+  `claude`, `copilot` or `agy`, or a custom `--agent-cmd`.
 
 Clone-creation flags are not available on `session resume`:
 `--repo`, `--repo-url`, `--full-clone`, `--no-clone-hooks`, and wizard repo
