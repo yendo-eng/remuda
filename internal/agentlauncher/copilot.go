@@ -2,8 +2,10 @@ package agentlauncher
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	pkgerrors "github.com/pkg/errors"
@@ -135,13 +137,13 @@ func (copilotLauncher) SupportedModels() []string {
 
 func (copilotLauncher) ContainerEnv() map[string]string { return nil }
 
-// ContainerMounts bind-mounts the host's Copilot
-// session-state directory read-write so transcripts are written to the host.
-// When present, settings.json is mounted read-only. The rest of COPILOT_HOME,
+// ContainerMounts bind-mounts the host's Copilot session-state directory
+// read-write so transcripts are written to the host. When present, the hooks
+// directory and settings.json are mounted read-only. The rest of COPILOT_HOME,
 // including the session-store.db SQLite index, stays in the container so
-// workers never share mutable SQLite state. Sessions write only under their
-// own id, so all workers can share the host directory.
-func (copilotLauncher) ContainerMounts(_ zerolog.Logger, provider env.Provider) ([]string, error) {
+// workers never share mutable SQLite state. Sessions write only under their own
+// id, so all workers can share the host directory.
+func (copilotLauncher) ContainerMounts(logger zerolog.Logger, provider env.Provider) ([]string, error) {
 	home, err := hostHome(provider)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "resolving home directory for Copilot session state")
@@ -151,7 +153,10 @@ func (copilotLauncher) ContainerMounts(_ zerolog.Logger, provider env.Provider) 
 		return nil, pkgerrors.Wrapf(err, "creating Copilot session-state directory %q", dir)
 	}
 
-	opts := []string{"-v", dir + ":/root/.copilot/session-state:rw"}
+	opts := slices.Concat(
+		[]string{"-v", dir + ":/root/.copilot/session-state:rw"},
+		bindIfExists(logger, filepath.Join(home, ".copilot", "hooks"), "/root/.copilot/hooks", "ro", fs.FileMode.IsDir),
+	)
 	settingsPath := filepath.Join(home, ".copilot", "settings.json")
 	settingsInfo, err := os.Stat(settingsPath)
 	if errors.Is(err, os.ErrNotExist) {

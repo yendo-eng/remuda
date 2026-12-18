@@ -162,8 +162,9 @@ Run `remuda vibe --help` for more options. Common flags:
   forwarded `GH_TOKEN`/`GITHUB_TOKEN` and mount `~/.copilot/session-state` at
   `/root/.copilot/session-state`, so every session transcript
   (`<session-id>/events.jsonl`) is kept on the host. When present,
-  `~/.copilot/settings.json` is mounted read-only at
-  `/root/.copilot/settings.json` so user-level settings apply to the session.
+  `~/.copilot/settings.json` and `~/.copilot/hooks` are mounted read-only at
+  `/root/.copilot/settings.json` and `/root/.copilot/hooks`, so user-level
+  settings and hooks apply to the session.
   The rest of the container's `~/.copilot`, including the `session-store.db`
   index, stays in the container.
   The launch fails if the host directory cannot be created. The image must
