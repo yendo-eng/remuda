@@ -34,13 +34,14 @@ func TestVibeContainerMountsAgentState(t *testing.T) {
 		{
 			name:      "codex without account login or API key",
 			agent:     "codex",
-			homePaths: []string{".codex/prompts/", ".codex/rules/", ".codex/skills/"},
+			homePaths: []string{".codex/prompts/", ".codex/rules/", ".codex/skills/", ".codex/hooks/"},
 			want: func(home string) []string {
 				codexDir := filepath.Join(home, ".codex")
 				return []string{
 					"-v", filepath.Join(codexDir, "prompts") + ":/root/.codex/prompts:ro",
 					"-v", filepath.Join(codexDir, "rules") + ":/root/.codex/rules:ro",
 					"-v", filepath.Join(codexDir, "skills") + ":/root/.codex/skills:ro",
+					"-v", filepath.Join(codexDir, "hooks") + ":/root/.codex/hooks:ro",
 					"-v", filepath.Join(codexDir, "history.jsonl") + ":/root/.codex/history.jsonl:rw",
 					"-v", filepath.Join(codexDir, "sessions") + ":/root/.codex/sessions:rw",
 				}
@@ -49,7 +50,7 @@ func TestVibeContainerMountsAgentState(t *testing.T) {
 		{
 			name:      "codex sources of the wrong type",
 			agent:     "codex",
-			homePaths: []string{".codex/prompts", ".codex/skills", ".codex/AGENTS.md/"},
+			homePaths: []string{".codex/prompts", ".codex/skills", ".codex/hooks", ".codex/AGENTS.md/"},
 			want: func(home string) []string {
 				codexDir := filepath.Join(home, ".codex")
 				return []string{
@@ -148,6 +149,7 @@ func TestVibeCodexContainerMountsAPIKeyAuth(t *testing.T) {
 		".codex/prompts/",
 		".codex/rules/",
 		".codex/skills/",
+		".codex/hooks/",
 		".codex/AGENTS.md",
 	})
 
@@ -169,6 +171,7 @@ func TestVibeCodexContainerMountsAPIKeyAuth(t *testing.T) {
 		"-v", filepath.Join(codexDir, "prompts") + ":/root/.codex/prompts:ro",
 		"-v", filepath.Join(codexDir, "rules") + ":/root/.codex/rules:ro",
 		"-v", filepath.Join(codexDir, "skills") + ":/root/.codex/skills:ro",
+		"-v", filepath.Join(codexDir, "hooks") + ":/root/.codex/hooks:ro",
 		"-v", filepath.Join(codexDir, "AGENTS.md") + ":/root/.codex/AGENTS.md:ro",
 	}, mounts)
 

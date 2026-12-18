@@ -180,6 +180,8 @@ Run `remuda vibe --help` for more options. Common flags:
   token refreshes) carry over across sessions. When `OPENAI_API_KEY` is set,
   a synthesized read-only `auth.json` is used instead and no account auth is
   mounted.
+  Without the whole-directory mount, `~/.codex/prompts`, `rules`, `skills`,
+  `hooks` and `AGENTS.md` are mounted read-only when present.
 - OpenCode sessions using the Docker isolation runtime mount the host OpenCode
   state dir read-write at `/root/.local/share/opencode`. From
   `~/.config/opencode`, `plugins/`, `skills/`, `opencode.json`,
