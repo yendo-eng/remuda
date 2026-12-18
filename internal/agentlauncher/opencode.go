@@ -2,9 +2,11 @@ package agentlauncher
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/rs/zerolog"
@@ -305,7 +307,25 @@ func (o opencodeLauncher) ContainerMounts(logger zerolog.Logger, provider env.Pr
 		return nil, nil
 	}
 
-	return buildOpenCodeStateMountOpts(logger, runtime.GOOS, home), nil
+	return slices.Concat(
+		openCodeConfigMountOpts(logger, filepath.Join(home, ".config", "opencode")),
+		buildOpenCodeStateMountOpts(logger, runtime.GOOS, home),
+	), nil
+}
+
+// openCodeConfigMountOpts exposes the host's OpenCode plugins, skills and config
+// read-only. package.json and node_modules come along because plugins import
+// @opencode-ai/plugin from there.
+func openCodeConfigMountOpts(logger zerolog.Logger, configDir string) []string {
+	const target = "/root/.config/opencode"
+	return slices.Concat(
+		bindIfExists(logger, filepath.Join(configDir, "plugins"), target+"/plugins", "ro", fs.FileMode.IsDir),
+		bindIfExists(logger, filepath.Join(configDir, "skills"), target+"/skills", "ro", fs.FileMode.IsDir),
+		bindIfExists(logger, filepath.Join(configDir, "opencode.json"), target+"/opencode.json", "ro", fs.FileMode.IsRegular),
+		bindIfExists(logger, filepath.Join(configDir, "package.json"), target+"/package.json", "ro", fs.FileMode.IsRegular),
+		bindIfExists(logger, filepath.Join(configDir, "node_modules"), target+"/node_modules", "ro", fs.FileMode.IsDir),
+		bindIfExists(logger, filepath.Join(configDir, "AGENTS.md"), target+"/AGENTS.md", "ro", fs.FileMode.IsRegular),
+	)
 }
 
 func buildOpenCodeStateMountOpts(logger zerolog.Logger, goos, home string) []string {

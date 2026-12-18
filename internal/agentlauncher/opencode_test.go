@@ -3,10 +3,12 @@ package agentlauncher
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
+	"github.com/yendo-eng/remuda/internal/env"
 )
 
 func TestOpenCodeLauncher_Command_DefaultModel(t *testing.T) {
@@ -89,4 +91,69 @@ func TestBuildOpenCodeStateMountOpts_CreatesPreferredDir(t *testing.T) {
 		require.Equal(t, []string{"-v", stateDir + ":/root/.local/share/opencode:rw"}, opts)
 		require.DirExists(t, stateDir)
 	})
+}
+
+func TestOpenCodeConfigMountOpts(t *testing.T) {
+	t.Parallel()
+
+	tcs := []struct {
+		name  string
+		dirs  []string
+		files []string
+		want  []string
+	}{
+		{
+			name:  "all present",
+			dirs:  []string{"plugins", "skills", "node_modules"},
+			files: []string{"opencode.json", "package.json", "AGENTS.md"},
+			want:  []string{"plugins", "skills", "opencode.json", "package.json", "node_modules", "AGENTS.md"},
+		},
+		{
+			name:  "partial",
+			dirs:  []string{"plugins"},
+			files: []string{"opencode.json"},
+			want:  []string{"plugins", "opencode.json"},
+		},
+		{
+			name:  "wrong type skipped",
+			dirs:  []string{"opencode.json"},
+			files: nil,
+			want:  nil,
+		},
+		{name: "missing", dirs: nil, files: nil, want: nil},
+	}
+
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			configDir := filepath.Join(t.TempDir(), ".config", "opencode")
+			for _, d := range tc.dirs {
+				require.NoError(t, os.MkdirAll(filepath.Join(configDir, d), 0o755))
+			}
+			require.NoError(t, os.MkdirAll(configDir, 0o755))
+			for _, f := range tc.files {
+				require.NoError(t, os.WriteFile(filepath.Join(configDir, f), []byte("{}"), 0o644))
+			}
+
+			var want []string
+			for _, name := range tc.want {
+				want = append(want, "-v", filepath.Join(configDir, name)+":/root/.config/opencode/"+name+":ro")
+			}
+			require.Equal(t, want, openCodeConfigMountOpts(zerolog.Nop(), configDir))
+		})
+	}
+}
+
+func TestOpenCodeLauncher_ContainerMounts_IncludesConfigAndState(t *testing.T) {
+	t.Parallel()
+
+	home := t.TempDir()
+	pluginsDir := filepath.Join(home, ".config", "opencode", "plugins")
+	require.NoError(t, os.MkdirAll(pluginsDir, 0o755))
+
+	opts, err := opencodeLauncher{Model: ""}.ContainerMounts(zerolog.Nop(), env.StaticProvider{HomeDir: home})
+	require.NoError(t, err)
+	want := append([]string{"-v", pluginsDir + ":/root/.config/opencode/plugins:ro"}, buildOpenCodeStateMountOpts(zerolog.Nop(), runtime.GOOS, home)...)
+	require.Equal(t, want, opts)
 }
