@@ -124,6 +124,7 @@ func (c codexLauncher) ContainerMounts(logger zerolog.Logger, provider env.Provi
 		bindIfExists(logger, filepath.Join(codexDir, "prompts"), "/root/.codex/prompts", "ro", fs.FileMode.IsDir),
 		bindIfExists(logger, filepath.Join(codexDir, "rules"), "/root/.codex/rules", "ro", func(m fs.FileMode) bool { return m.IsDir() || m.IsRegular() }),
 		bindIfExists(logger, filepath.Join(codexDir, "skills"), "/root/.codex/skills", "ro", fs.FileMode.IsDir),
+		bindIfExists(logger, filepath.Join(codexDir, "hooks"), "/root/.codex/hooks", "ro", fs.FileMode.IsDir),
 		bindIfExists(logger, filepath.Join(codexDir, "AGENTS.md"), "/root/.codex/AGENTS.md", "ro", fs.FileMode.IsRegular),
 	)
 	if apiKey != "" {
