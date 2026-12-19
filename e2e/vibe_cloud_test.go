@@ -144,3 +144,23 @@ func TestVibeCloudRejectsUnsupportedLaunches(t *testing.T) {
 		})
 	}
 }
+
+func TestSessionResumeRejectsCloudSession(t *testing.T) {
+	t.Parallel()
+	remoteURL := testutils.InitTestRemote(t)
+	h := testutils.NewHarness(t)
+	sessionMgr := requireMockMultiplexer(t, h)
+
+	h.RunOK("vibe", "--name", "wk-cloud", "--repo-url", remoteURL, "--agent", "codex", "--no-isolation", "--cloud", "hello")
+
+	org, repo, err := github.ParseRepo(remoteURL)
+	require.NoError(t, err)
+	workspace := filepath.Join(h.ReposBaseDir, org, repo, "wk-cloud")
+	sessionName := session.SessionNameFromWorkspaceName(workspace)
+	require.NoError(t, sessionMgr.Kill(sessionName))
+
+	res := h.Run("session", "resume", workspace)
+	require.EqualError(t, res.Err,
+		"session "+sessionName+" runs in codex cloud; resuming cloud sessions isn't supported yet (rm-l9n3)")
+	require.Nil(t, sessionMgr.FindSession(sessionName), "expected no local resume to be launched")
+}
