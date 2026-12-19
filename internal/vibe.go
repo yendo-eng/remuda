@@ -110,6 +110,13 @@ type VibeCommand struct {
 	// Enable agent remote-control launch behavior where available.
 	RemoteControl bool
 
+	// Run the agent in its harness's cloud. Unsupported agents fail the launch.
+	Cloud bool
+
+	// Cloud environment ID to run the agent on; empty selects the harness's
+	// default.
+	CloudEnvironment string
+
 	// Environment values to apply to the launched agent without embedding them
 	// in the shell command string.
 	EnvOverrides map[string]string
@@ -144,6 +151,16 @@ func (k Remuda) Vibe(ctx context.Context, cmd VibeCommand) error {
 		agent = parsed
 	}
 	checkModelSupported(logger, agent, cmd.Model)
+	if cmd.Cloud {
+		if cmd.Container {
+			return pkgerrors.New("cloud launch cannot run in isolation")
+		}
+		cloudAgent, ok := agent.WithCloud(cmd.CloudEnvironment)
+		if !ok {
+			return unsupportedCloudError(agent.Name())
+		}
+		agent = cloudAgent
+	}
 	prompt := assemblePrompt(cmd.BeforePrompt, cmd.Prompt, cmd.AfterPrompt)
 
 	var workspace string
@@ -188,6 +205,8 @@ func (k Remuda) Vibe(ctx context.Context, cmd VibeCommand) error {
 				Model:              &cmd.Model,
 				ReasoningLevel:     &cmd.ReasoningLevel,
 				Yolo:               &cmd.Yolo,
+				Cloud:              &cmd.Cloud,
+				CloudEnvironment:   &cmd.CloudEnvironment,
 				AgentCmd:           &cmd.AgentCmd,
 				AgentArgs:          map[string][]string{agentName: agentArgs},
 				UsePrompts:         &usePrompts,
@@ -208,6 +227,13 @@ func (k Remuda) Vibe(ctx context.Context, cmd VibeCommand) error {
 
 	sessionName := session.SessionNameFromWorkspaceName(workspace)
 	containerName := docker.ContainerNameFromSession(sessionName)
+	if cmd.Cloud {
+		// Cloud sessions check the branch out from origin, so local commits
+		// must be pushed first.
+		if err := util.RunCmd(logger, "git", "-C", workspaceAbs, "push", "--set-upstream", "origin", "HEAD"); err != nil {
+			return pkgerrors.Wrap(err, "push branch for cloud launch")
+		}
+	}
 	if cmd.RemoteControl {
 		var remoteApplied bool
 		agent, remoteApplied = agent.WithRemoteControl(sessionName)
@@ -279,6 +305,13 @@ func (k Remuda) Vibe(ctx context.Context, cmd VibeCommand) error {
 		EnvOverrides:        cmd.EnvOverrides,
 	})
 	return err
+}
+
+func unsupportedCloudError(agentName string) error {
+	if agentName == string(agentlauncher.AgentClaude) {
+		return pkgerrors.New(`cloud launch is not supported for agent "claude": Claude cloud sessions can't be attached to from the terminal yet; use --agent codex`)
+	}
+	return pkgerrors.Errorf("cloud launch is not supported for agent %q; use --agent codex", agentName)
 }
 
 func checkModelSupported(logger zerolog.Logger, agent agentlauncher.AgentLauncher, model string) {
