@@ -55,6 +55,21 @@ func TestOpenCodeLauncher_Arguments(t *testing.T) {
 	}, l.Arguments("fix it", "--foo"))
 }
 
+func TestOpenCodeLauncher_Resume(t *testing.T) {
+	t.Parallel()
+
+	l, err := Resume(string(AgentOpenCode), "openai/gpt-5", "", true)
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		"--continue",
+		"--dangerously-skip-permissions",
+		"--prompt", "keep going",
+	}, l.Arguments("keep going"))
+	require.Equal(t, map[string]string{
+		"OPENCODE_CONFIG_CONTENT": `{"model":"openai/gpt-5"}`,
+	}, l.Environment())
+}
+
 func TestBuildOpenCodeStateMountOpts_LinuxPath(t *testing.T) {
 	tmp := t.TempDir()
 	stateDir := filepath.Join(tmp, ".local", "share", "opencode")
