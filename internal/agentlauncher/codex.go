@@ -20,6 +20,8 @@ type codexLauncher struct {
 	Yolo  bool
 	// ReasoningLevel is the Codex reasoning effort level (if set).
 	ReasoningLevel string
+	Cloud          bool
+	CloudEnv       string
 	prefix         []string
 }
 
@@ -62,6 +64,13 @@ func (c codexLauncher) launch(prompt string, extraArgs ...string) launch {
 		command.raw("--config")
 		command.rendered("model_reasoning_effort="+c.ReasoningLevel, "model_reasoning_effort="+shellutil.SingleQuote(c.ReasoningLevel))
 	}
+	if c.Cloud {
+		command.raw("--cloud")
+		if c.CloudEnv != "" {
+			command.raw("--env")
+			command.quoted(c.CloudEnv)
+		}
+	}
 	command.quoted(extraArgs...)
 	if strings.TrimSpace(prompt) != "" {
 		command.raw("--")
@@ -72,6 +81,13 @@ func (c codexLauncher) launch(prompt string, extraArgs ...string) launch {
 
 func (c codexLauncher) WithRemoteControl(sessionName string) (AgentLauncher, bool) {
 	return c, false
+}
+
+// WithCloud ignores sessionName: Codex Cloud sessions are named by Codex.
+func (c codexLauncher) WithCloud(_, environment string) (AgentLauncher, bool) {
+	c.Cloud = true
+	c.CloudEnv = environment
+	return c, true
 }
 
 // Not an exhaustive list, nor is this guaranteed to be up to date.

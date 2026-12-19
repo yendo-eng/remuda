@@ -38,6 +38,10 @@ func (c customLauncher) Command(prompt string, extraArgs ...string) string {
 	return b.String()
 }
 
+func (c customLauncher) WithCloud(string, string) (AgentLauncher, bool) {
+	return c, false
+}
+
 func (c customLauncher) WithRemoteControl(sessionName string) (AgentLauncher, bool) {
 	return c, false
 }

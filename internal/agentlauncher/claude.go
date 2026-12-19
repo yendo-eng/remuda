@@ -34,6 +34,9 @@ type claudeLauncher struct {
 	ReasoningLevel string
 	RemoteControl  bool
 	RemoteSession  string
+	Cloud          bool
+	CloudSession   string
+	CloudEnv       string
 	prefix         []string
 }
 
@@ -77,6 +80,16 @@ func (c claudeLauncher) launch(prompt string, extraArgs ...string) launch {
 			command.quoted(c.RemoteSession)
 		}
 	}
+	if c.Cloud {
+		// --cloud takes an optional description, so it is always given one:
+		// a bare --cloud would take the prompt as the description.
+		command.raw("--cloud")
+		command.quoted(c.CloudSession)
+		if c.CloudEnv != "" {
+			command.raw("--environment")
+			command.quoted(c.CloudEnv)
+		}
+	}
 	command.quoted(extraArgs...)
 	if strings.TrimSpace(prompt) != "" {
 		if c.RemoteControl && strings.TrimSpace(c.RemoteSession) == "" {
@@ -90,6 +103,13 @@ func (c claudeLauncher) launch(prompt string, extraArgs ...string) launch {
 func (c claudeLauncher) WithRemoteControl(sessionName string) (AgentLauncher, bool) {
 	c.RemoteControl = true
 	c.RemoteSession = sessionName
+	return c, true
+}
+
+func (c claudeLauncher) WithCloud(sessionName, environment string) (AgentLauncher, bool) {
+	c.Cloud = true
+	c.CloudSession = sessionName
+	c.CloudEnv = environment
 	return c, true
 }
 

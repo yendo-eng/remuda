@@ -127,6 +127,10 @@ func (c copilotLauncher) launch(prompt string, extraArgs ...string) launch {
 	return command
 }
 
+func (c copilotLauncher) WithCloud(string, string) (AgentLauncher, bool) {
+	return c, false
+}
+
 func (c copilotLauncher) WithRemoteControl(sessionName string) (AgentLauncher, bool) {
 	return c, false
 }

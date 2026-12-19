@@ -19,6 +19,10 @@ func (debugLauncher) Environment() map[string]string { return nil }
 
 func (b debugLauncher) Command(prompt string, extraArgs ...string) string { return prompt }
 
+func (b debugLauncher) WithCloud(string, string) (AgentLauncher, bool) {
+	return b, false
+}
+
 func (b debugLauncher) WithRemoteControl(sessionName string) (AgentLauncher, bool) {
 	return b, false
 }

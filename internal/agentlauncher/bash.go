@@ -32,6 +32,10 @@ func (b bashLauncher) launch(extraArgs ...string) launch {
 	return command
 }
 
+func (b bashLauncher) WithCloud(string, string) (AgentLauncher, bool) {
+	return b, false
+}
+
 func (b bashLauncher) WithRemoteControl(sessionName string) (AgentLauncher, bool) {
 	return b, false
 }
