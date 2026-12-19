@@ -9,6 +9,7 @@ import (
 	"github.com/yendo-eng/remuda/internal/configfile"
 	expregistry "github.com/yendo-eng/remuda/internal/experiments"
 	"github.com/yendo-eng/remuda/internal/logging"
+	"github.com/yendo-eng/remuda/internal/session"
 )
 
 // SessionResumeCmd resumes the most recent supported agent session in an inactive workspace.
@@ -150,6 +151,16 @@ func (c *SessionResumeCmd) Run(ctx Context) error {
 	manifest, manifestLoaded, err := internal.ReadSessionManifest(selectedAbs)
 	if err != nil {
 		return pkgerrors.Wrap(err, "session manifest")
+	}
+	if manifestLoaded && manifest.Defaults.Cloud != nil && *manifest.Defaults.Cloud {
+		var agent string
+		if manifest.Defaults.Agent != nil {
+			agent = *manifest.Defaults.Agent
+		}
+		return pkgerrors.Errorf(
+			"session %s runs in %s cloud; resuming cloud sessions isn't supported yet (rm-l9n3)",
+			session.SessionNameFromWorkspaceName(selectedAbs), agent,
+		)
 	}
 	var manifestLayer *configfile.DefaultsV1
 	if manifestLoaded {
