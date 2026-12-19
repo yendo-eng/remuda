@@ -27,6 +27,8 @@ type VibeCmd struct {
 	Profile           string
 	Yolo              bool
 	Remote            bool
+	Cloud             bool
+	CloudEnvironment  string
 	fetchedJiraIssues []jira.Issue
 }
 
@@ -80,7 +82,7 @@ func (a *app) vibeCmd() *cobra.Command {
 			if err := c.ContextEngineeringOptions.afterApply(*a.cliCtx); err != nil {
 				return err
 			}
-			if err := c.validate(); err != nil {
+			if err := c.validate(*a.cliCtx); err != nil {
 				return err
 			}
 			return c.Run(*a.cliCtx)
@@ -102,6 +104,11 @@ func (a *app) vibeCmd() *cobra.Command {
 	fs.StringVar(&c.In, "in", "", "Launch inside an existing workspace folder instead of cloning.")
 	fs.StringVar(&c.Branch, "branch", "", "Checkout this branch instead of deriving from --name.")
 	fs.BoolVar(&c.Remote, "remote", false, "Enable remote control when supported by the selected agent.")
+	fs.BoolVar(&c.Cloud, "cloud", false, "Run the agent in its harness's cloud (claude or codex) instead of locally or in isolation.")
+	fs.StringVar(&c.CloudEnvironment, "cloud-environment", "", "Cloud environment ID for --cloud (Claude: self-hosted ccpool_ ID; Codex: saved Cloud environment ID).")
+	fl.negatable("cloud")
+	fl.bind("cloud", bindKey("defaults.cloud"))
+	fl.bind("cloud-environment", bindKey("defaults.cloud_environment"))
 	registerProfileFlag(cmd, &c.Profile)
 	registerYoloFlag(cmd, fl, &c.Yolo)
 	registerWorkspaceDirCompletion(cmd, "in")
@@ -109,8 +116,11 @@ func (a *app) vibeCmd() *cobra.Command {
 	return cmd
 }
 
-func (c *VibeCmd) validate() error {
+func (c *VibeCmd) validate(ctx Context) error {
 	if err := c.VibeIsolationOptions.Validate(); err != nil {
+		return err
+	}
+	if err := c.validateCloud(ctx); err != nil {
 		return err
 	}
 	if strings.TrimSpace(c.In) == "" {
@@ -131,6 +141,23 @@ func (c *VibeCmd) validate() error {
 		return pkgerrors.New("--full-clone cannot be combined with --in; no clone is performed")
 	}
 
+	return nil
+}
+
+// validateCloud rejects options that contradict a cloud launch. Isolation
+// enabled only by config is turned off instead, so a profile can enable both
+// and --cloud picks the cloud for one launch.
+func (c *VibeCmd) validateCloud(ctx Context) error {
+	if !c.Cloud {
+		return nil
+	}
+	if c.Remote {
+		return pkgerrors.New("cloud launch (--cloud or config cloud: true) cannot be combined with --remote")
+	}
+	if c.Isolation && ctx.FlagExplicit("isolation") {
+		return pkgerrors.New("cloud launch (--cloud or config cloud: true) cannot be combined with --isolation")
+	}
+	c.Isolation = false
 	return nil
 }
 
@@ -196,6 +223,8 @@ func (c *VibeCmd) Run(ctx Context) error {
 		ContainerOpts:       c.IsolationOpt,
 		ContainerInheritEnv: c.IsolationInheritEnv,
 		RemoteControl:       c.Remote,
+		Cloud:               c.Cloud,
+		CloudEnvironment:    c.CloudEnvironment,
 		UsePromptsPosition:  c.effectiveUsePromptsPosition(),
 	}
 	if ctx.FlagExplicit("openai-api-key") || strings.TrimSpace(c.OpenAIAPIKey) != "" {

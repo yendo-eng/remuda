@@ -295,6 +295,10 @@ func (o opencodeLauncher) launch(prompt string, extraArgs ...string) launch {
 	return command
 }
 
+func (o opencodeLauncher) WithCloud(string, string) (AgentLauncher, bool) {
+	return o, false
+}
+
 func (o opencodeLauncher) WithRemoteControl(sessionName string) (AgentLauncher, bool) {
 	return o, false
 }

@@ -50,6 +50,8 @@ func TestVibe_WritesSessionManifest(t *testing.T) {
 	reasoningLevel := "high"
 	agentCmd := ""
 	yolo := true
+	cloud := false
+	cloudEnvironment := ""
 	usePrompts := []string{"make-pr"}
 	usePromptsPosition := "after"
 	containerEnabled := true
@@ -66,6 +68,8 @@ func TestVibe_WritesSessionManifest(t *testing.T) {
 		UsePrompts:         &usePrompts,
 		UsePromptsPosition: &usePromptsPosition,
 		Yolo:               &yolo,
+		Cloud:              &cloud,
+		CloudEnvironment:   &cloudEnvironment,
 		Isolation: &configfile.IsolationV1{
 			Enabled:    &containerEnabled,
 			Runtime:    &isolationRuntime,

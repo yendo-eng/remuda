@@ -93,6 +93,10 @@ func (a agyLauncher) launch(prompt string, extraArgs ...string) launch {
 	return command
 }
 
+func (a agyLauncher) WithCloud(string, string) (AgentLauncher, bool) {
+	return a, false
+}
+
 // WithRemoteControl ignores sessionName: agy's --remote-control takes no name.
 func (a agyLauncher) WithRemoteControl(string) (AgentLauncher, bool) {
 	a.RemoteControl = true

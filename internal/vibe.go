@@ -110,6 +110,13 @@ type VibeCommand struct {
 	// Enable agent remote-control launch behavior where available.
 	RemoteControl bool
 
+	// Run the agent in its harness's cloud. Unsupported agents fail the launch.
+	Cloud bool
+
+	// Cloud environment ID to run the agent on; empty selects the harness's
+	// default.
+	CloudEnvironment string
+
 	// Environment values to apply to the launched agent without embedding them
 	// in the shell command string.
 	EnvOverrides map[string]string
@@ -144,6 +151,14 @@ func (k Remuda) Vibe(ctx context.Context, cmd VibeCommand) error {
 		agent = parsed
 	}
 	checkModelSupported(logger, agent, cmd.Model)
+	if cmd.Cloud {
+		if cmd.Container {
+			return pkgerrors.New("cloud launch cannot run in isolation")
+		}
+		if _, ok := agent.WithCloud("", cmd.CloudEnvironment); !ok {
+			return pkgerrors.Errorf("cloud launch is not supported for agent %q; use --agent claude or codex", agent.Name())
+		}
+	}
 	prompt := assemblePrompt(cmd.BeforePrompt, cmd.Prompt, cmd.AfterPrompt)
 
 	var workspace string
@@ -188,6 +203,8 @@ func (k Remuda) Vibe(ctx context.Context, cmd VibeCommand) error {
 				Model:              &cmd.Model,
 				ReasoningLevel:     &cmd.ReasoningLevel,
 				Yolo:               &cmd.Yolo,
+				Cloud:              &cmd.Cloud,
+				CloudEnvironment:   &cmd.CloudEnvironment,
 				AgentCmd:           &cmd.AgentCmd,
 				AgentArgs:          map[string][]string{agentName: agentArgs},
 				UsePrompts:         &usePrompts,
@@ -208,6 +225,14 @@ func (k Remuda) Vibe(ctx context.Context, cmd VibeCommand) error {
 
 	sessionName := session.SessionNameFromWorkspaceName(workspace)
 	containerName := docker.ContainerNameFromSession(sessionName)
+	if cmd.Cloud {
+		// Cloud sessions check the branch out from origin, so local commits
+		// must be pushed first.
+		if err := util.RunCmd(logger, "git", "-C", workspaceAbs, "push", "--set-upstream", "origin", "HEAD"); err != nil {
+			return pkgerrors.Wrap(err, "push branch for cloud launch")
+		}
+		agent, _ = agent.WithCloud(sessionName, cmd.CloudEnvironment)
+	}
 	if cmd.RemoteControl {
 		var remoteApplied bool
 		agent, remoteApplied = agent.WithRemoteControl(sessionName)
