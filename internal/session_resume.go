@@ -66,6 +66,20 @@ func (k Remuda) SessionResume(ctx context.Context, cmd SessionResumeCommand) err
 	sessionName := session.SessionNameFromWorkspaceName(workspaceAbs)
 	agentName := normalizeSessionResumeAgent(cmd.Agent)
 	model := strings.TrimSpace(cmd.Model)
+	if agentName == string(agentlauncher.AgentOpenCode) {
+		containerSession := cmd.Container
+		if !containerSession {
+			manifest, ok, err := ReadSessionManifest(workspaceAbs)
+			if err != nil {
+				return pkgerrors.Wrap(err, "session manifest")
+			}
+			isolation := manifest.Defaults.Isolation
+			containerSession = ok && isolation != nil && isolation.Enabled != nil && *isolation.Enabled
+		}
+		if containerSession {
+			return pkgerrors.New("resuming OpenCode sessions in a container isn't supported yet; resume on the host")
+		}
+	}
 
 	agentCmd := strings.TrimSpace(cmd.AgentCmd)
 	var agent agentlauncher.AgentLauncher

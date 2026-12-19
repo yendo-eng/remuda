@@ -319,6 +319,30 @@ func TestSessionResume_OpenCodeContainerErrors(t *testing.T) {
 	}
 }
 
+func TestSessionResume_OpenCodeHostManifestResumes(t *testing.T) {
+	t.Parallel()
+
+	base := t.TempDir()
+	workspace := filepath.Join(base, "org", "repo", "folder")
+	require.NoError(t, os.MkdirAll(workspace, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(workspace, SessionManifestFileName), []byte(`{"schema_version":3,"defaults":{"isolation":{"enabled":false}}}`), 0o600))
+
+	mgr := &testutils.MockMultiplexer{MultiplexerName: "tmux"}
+	k := Remuda{
+		Config:      Config{ReposBaseDir: base},
+		Multiplexer: mgr,
+		IO:          DefaultIO(),
+	}
+
+	err := k.SessionResume(context.Background(), SessionResumeCommand{
+		Workspace: workspace,
+		Agent:     "opencode",
+		Detached:  true,
+	})
+	require.NoError(t, err)
+	require.Contains(t, mgr.LastStart.Command, "opencode --continue")
+}
+
 func TestSessionResume_RefusesActiveWorkspace(t *testing.T) {
 	base := t.TempDir()
 	workspace := filepath.Join(base, "org", "repo", "folder")

@@ -115,7 +115,7 @@ Run `remuda vibe --help` for more options. Common flags:
   `--dangerously-bypass-hook-trust`; Claude maps this to
   `--dangerously-skip-permissions`; Copilot maps this to `--allow-all` and sets
   `COPILOT_ALLOW_ALL=true` so the working directory is trusted without a prompt;
-  agy maps this to `--dangerously-skip-permissions`.
+  agy and OpenCode map this to `--dangerously-skip-permissions`.
 - `--remote` – request agent remote control when supported. For Claude this maps
   to `--remote-control <session-name>`, where Remuda uses the run's session
   name (`org/repo/workspace`) as the remote-control name. For agy this maps to

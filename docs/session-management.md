@@ -148,9 +148,13 @@ Default behavior:
 - If `REMUDA_AGENT=agy` or profile/config defaults resolve to `agy`, Remuda
   resumes with `agy --continue`, which reopens the most recent agy conversation
   for the workspace.
-- An agent that resolves to `opencode` or `bash` fails with a "resume
-  unsupported" error instead of resuming with codex. Pass `--agent codex`,
-  `claude`, `copilot` or `agy`, or a custom `--agent-cmd`.
+- If `REMUDA_AGENT=opencode` or profile/config defaults resolve to `opencode`,
+  Remuda resumes with `opencode --continue` for host sessions. OpenCode sessions
+  launched with container isolation cannot be resumed yet; resume them on the
+  host.
+- An agent that resolves to `bash` fails with a "resume unsupported" error.
+  Pass `--agent codex`, `claude`, `opencode`, `copilot` or `agy`, or a custom
+  `--agent-cmd`.
 
 Clone-creation flags are not available on `session resume`:
 `--repo`, `--repo-url`, `--full-clone`, `--no-clone-hooks`, and wizard repo
