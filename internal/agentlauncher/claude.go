@@ -93,6 +93,12 @@ func (c claudeLauncher) WithRemoteControl(sessionName string) (AgentLauncher, bo
 	return c, true
 }
 
+// WithCloud is unsupported: claude --cloud exits once the session is created
+// instead of staying attached, so the session pane can't reach the agent.
+func (c claudeLauncher) WithCloud(string) (AgentLauncher, bool) {
+	return c, false
+}
+
 func (c claudeLauncher) SupportedModels() []string {
 	return append([]string(nil), claudeSupportedModels...)
 }
