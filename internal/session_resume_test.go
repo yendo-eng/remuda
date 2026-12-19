@@ -43,6 +43,15 @@ func TestSessionResume_BuildsCommandAndArgsFromLauncher(t *testing.T) {
 			},
 			command: "claude --continue --model 'claude-sonnet-4-6' --dangerously-skip-permissions --effort 'high' 'continue from checkpoint'",
 		},
+		{
+			name:  "opencode",
+			model: "openai/gpt-5",
+			args: []string{
+				"--continue",
+				"--dangerously-skip-permissions",
+			},
+			command: "opencode --continue --dangerously-skip-permissions --prompt 'continue from checkpoint'",
+		},
 	}
 
 	for _, tt := range tests {
@@ -260,12 +269,78 @@ func TestSessionResume_UnsupportedAgentErrors(t *testing.T) {
 
 	err := k.SessionResume(context.Background(), SessionResumeCommand{
 		Workspace: workspace,
-		Agent:     "opencode",
+		Agent:     "bash",
 		Detached:  true,
 	})
 	require.Error(t, err)
-	require.ErrorContains(t, err, `session resume unsupported for agent "opencode"`)
+	require.ErrorContains(t, err, `session resume unsupported for agent "bash"`)
+	require.ErrorContains(t, err, "opencode")
 	require.Empty(t, mgr.Started)
+}
+
+func TestSessionResume_OpenCodeContainerErrors(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		container bool
+		manifest  bool
+	}{
+		{name: "container requested", container: true},
+		{name: "container recorded in manifest", manifest: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			base := t.TempDir()
+			workspace := filepath.Join(base, "org", "repo", "folder")
+			require.NoError(t, os.MkdirAll(workspace, 0o755))
+			if tt.manifest {
+				require.NoError(t, os.WriteFile(filepath.Join(workspace, SessionManifestFileName), []byte(`{"schema_version":3,"defaults":{"isolation":{"enabled":true}}}`), 0o600))
+			}
+
+			mgr := &testutils.MockMultiplexer{MultiplexerName: "tmux"}
+			k := Remuda{
+				Config:      Config{ReposBaseDir: base},
+				Multiplexer: mgr,
+				IO:          DefaultIO(),
+			}
+
+			err := k.SessionResume(context.Background(), SessionResumeCommand{
+				Workspace: workspace,
+				Agent:     "opencode",
+				Container: tt.container,
+				Detached:  true,
+			})
+			require.ErrorContains(t, err, "resuming OpenCode sessions in a container isn't supported yet; resume on the host")
+			require.Empty(t, mgr.Started)
+		})
+	}
+}
+
+func TestSessionResume_OpenCodeHostManifestResumes(t *testing.T) {
+	t.Parallel()
+
+	base := t.TempDir()
+	workspace := filepath.Join(base, "org", "repo", "folder")
+	require.NoError(t, os.MkdirAll(workspace, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(workspace, SessionManifestFileName), []byte(`{"schema_version":3,"defaults":{"isolation":{"enabled":false}}}`), 0o600))
+
+	mgr := &testutils.MockMultiplexer{MultiplexerName: "tmux"}
+	k := Remuda{
+		Config:      Config{ReposBaseDir: base},
+		Multiplexer: mgr,
+		IO:          DefaultIO(),
+	}
+
+	err := k.SessionResume(context.Background(), SessionResumeCommand{
+		Workspace: workspace,
+		Agent:     "opencode",
+		Detached:  true,
+	})
+	require.NoError(t, err)
+	require.Contains(t, mgr.LastStart.Command, "opencode --continue")
 }
 
 func TestSessionResume_RefusesActiveWorkspace(t *testing.T) {

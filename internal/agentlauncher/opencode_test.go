@@ -35,6 +35,14 @@ func TestOpenCodeLauncher_EnvironmentContainsJSONModelConfig(t *testing.T) {
 	}, l.Environment())
 }
 
+func TestOpenCodeLauncher_Yolo(t *testing.T) {
+	t.Parallel()
+
+	l, _, err := Parse(string(AgentOpenCode), "openai/gpt-5", true)
+	require.NoError(t, err)
+	require.Equal(t, []string{"--dangerously-skip-permissions"}, l.Arguments(""))
+}
+
 func TestOpenCodeLauncher_Command_WithModelAndQuotes(t *testing.T) {
 	l := OpenCode("openai/gpt-5#variant")
 	got := l.Command("don't stop")
@@ -53,6 +61,21 @@ func TestOpenCodeLauncher_Arguments(t *testing.T) {
 		"--foo",
 		"--prompt", "fix it",
 	}, l.Arguments("fix it", "--foo"))
+}
+
+func TestOpenCodeLauncher_Resume(t *testing.T) {
+	t.Parallel()
+
+	l, err := Resume(string(AgentOpenCode), "openai/gpt-5", "", true)
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		"--continue",
+		"--dangerously-skip-permissions",
+		"--prompt", "keep going",
+	}, l.Arguments("keep going"))
+	require.Equal(t, map[string]string{
+		"OPENCODE_CONFIG_CONTENT": `{"model":"openai/gpt-5"}`,
+	}, l.Environment())
 }
 
 func TestBuildOpenCodeStateMountOpts_LinuxPath(t *testing.T) {
