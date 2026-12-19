@@ -121,6 +121,16 @@ Run `remuda vibe --help` for more options. Common flags:
   name (`org/repo/workspace`) as the remote-control name. For agy this maps to
   `--remote-control`, which takes no name. For other agents, Remuda logs a
   warning and continues without remote control.
+- `--cloud` – run the agent in its harness's cloud instead of locally or in
+  isolation (config: `cloud`). Remuda still clones the workspace, pushes its
+  branch to `origin` (the launch fails if the push fails), and runs the agent
+  CLI in the session attached to the cloud session. Claude maps this to
+  `--cloud <session-name>`; Codex maps this to `--cloud`, which needs a ChatGPT
+  login. Other agents and `--agent-cmd` fail. Cannot be combined with
+  `--remote` or `--isolation`; isolation enabled only by config is turned off.
+- `--cloud-environment <id>` – cloud environment for `--cloud` (config:
+  `cloud_environment`). Claude maps this to `--environment <id>` (a self-hosted
+  `ccpool_...` ID); Codex maps this to `--env <id>` (a saved Cloud environment).
 - `--agent-arg <arg>` – append an extra argument to the selected built-in agent
   command (repeatable). Config defaults can be set per agent with
   `defaults.agent_args.<agent>` (and per-repo overlays); CLI `--agent-arg`

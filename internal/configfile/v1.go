@@ -68,6 +68,8 @@ type DefaultsV1 struct {
 	NoUse                 *[]string           `yaml:"no_use,omitempty"`
 	Experiments           *[]string           `yaml:"experiments,omitempty"`
 	Yolo                  *bool               `yaml:"yolo,omitempty"`
+	Cloud                 *bool               `yaml:"cloud,omitempty"`
+	CloudEnvironment      *string             `yaml:"cloud_environment,omitempty"`
 	Merge                 *MergeV1            `yaml:"merge,omitempty"`
 	Isolation             *IsolationV1        `yaml:"isolation,omitempty"`
 }

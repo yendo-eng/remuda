@@ -263,6 +263,8 @@ profiles:
     no_use: [string]
     experiments: [string]
     yolo: bool
+    cloud: bool  # run claude/codex in its harness's cloud; see `remuda vibe --cloud`
+    cloud_environment: string
     merge:
       gh_flags: [string]
     isolation:
