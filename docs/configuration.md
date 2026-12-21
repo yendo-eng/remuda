@@ -263,6 +263,8 @@ profiles:
     no_use: [string]
     experiments: [string]
     yolo: bool
+    cloud: bool  # run Codex in Codex Cloud; see `remuda vibe --cloud`
+    cloud_environment: string  # saved Codex Cloud environment ID
     merge:
       gh_flags: [string]
     isolation:

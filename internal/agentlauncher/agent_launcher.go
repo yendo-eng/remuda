@@ -25,6 +25,13 @@ type AgentLauncher interface {
 	// launcher. Unsupported launchers must return (self, false).
 	WithRemoteControl(sessionName string) (AgentLauncher, bool)
 
+	// WithCloud runs the agent in its harness's cloud, on environment when
+	// non-empty.
+	//
+	// The returned bool reports whether cloud mode was applied by this
+	// launcher. Unsupported launchers must return (self, false).
+	WithCloud(environment string) (AgentLauncher, bool)
+
 	// List of models supported by this agent. If nil, all models are supported.
 	SupportedModels() []string
 
