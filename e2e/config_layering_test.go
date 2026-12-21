@@ -258,9 +258,14 @@ func TestConfigLayeringSessionResumeAgent(t *testing.T) {
 			wantCommand:     "agy --continue",
 		},
 		{
-			name:            "configured opencode errors",
+			name:            "configured opencode resumes as opencode",
 			configuredAgent: "opencode",
-			wantErr:         `session resume unsupported for agent "opencode"`,
+			wantCommand:     "opencode --continue",
+		},
+		{
+			name:            "configured bash errors",
+			configuredAgent: "bash",
+			wantErr:         `session resume unsupported for agent "bash"`,
 		},
 		{
 			name:            "explicit --agent overrides configured agent",

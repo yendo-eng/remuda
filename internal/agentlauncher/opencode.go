@@ -253,7 +253,9 @@ func (opencodeLauncher) SupportedModels() []string {
 
 // opencodeLauncher builds command for the OpenCode CLI.
 type opencodeLauncher struct {
-	Model string
+	Model  string
+	Yolo   bool
+	prefix []string
 }
 
 func OpenCode(model string) AgentLauncher {
@@ -287,6 +289,10 @@ func (o opencodeLauncher) Command(prompt string, extraArgs ...string) string {
 
 func (o opencodeLauncher) launch(prompt string, extraArgs ...string) launch {
 	command := launch{executable: "opencode"}
+	command.raw(o.prefix...)
+	if o.Yolo {
+		command.raw("--dangerously-skip-permissions")
+	}
 	command.quoted(extraArgs...)
 	if strings.TrimSpace(prompt) != "" {
 		command.raw("--prompt")

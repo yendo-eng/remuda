@@ -120,7 +120,7 @@ func ParseWithReasoning(
 	case AgentClaude:
 		return Claude(model, yolo, reasoningLevel), model, nil
 	case AgentOpenCode:
-		return OpenCode(model), model, nil
+		return opencodeLauncher{Model: model, Yolo: yolo}, model, nil
 	case AgentCopilot:
 		return Copilot(model, yolo, reasoningLevel), model, nil
 	case AgentAgy:
@@ -165,9 +165,15 @@ func Resume(agent, model, reasoningLevel string, yolo bool) (AgentLauncher, erro
 			ReasoningLevel: reasoningLevel,
 			prefix:         []string{"--continue"},
 		}, nil
+	case AgentOpenCode:
+		return opencodeLauncher{
+			Model:  model,
+			Yolo:   yolo,
+			prefix: []string{"--continue"},
+		}, nil
 	default:
 		return nil, pkgerrors.Errorf(
-			"session resume unsupported for agent %q: resume with --agent codex, claude, copilot or agy, or pass --agent-cmd",
+			"session resume unsupported for agent %q: resume with --agent codex, claude, opencode, copilot or agy, or pass --agent-cmd",
 			agent,
 		)
 	}

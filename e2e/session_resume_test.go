@@ -202,9 +202,9 @@ func TestSessionResume(t *testing.T) {
 		require.NoError(t, os.MkdirAll(filepath.Join(workspace, ".beads"), 0o755))
 
 		ctx := cli.NewContext(t.Context(), k, cli.WithEnv(env), cli.WithHomeDir(env["HOME"]))
-		err := cli.Run(ctx, []string{"session", "resume", "--agent", "opencode", workspace})
+		err := cli.Run(ctx, []string{"session", "resume", "--agent", "bash", workspace})
 		require.Error(t, err)
-		require.ErrorContains(t, err, `session resume unsupported for agent "opencode"`)
+		require.ErrorContains(t, err, `session resume unsupported for agent "bash"`)
 	})
 
 	t.Run("refuses active workspace", func(t *testing.T) {
