@@ -285,9 +285,18 @@ func TestSessionResume_OpenCodeContainerErrors(t *testing.T) {
 		name      string
 		container bool
 		manifest  bool
+		wantError string
 	}{
-		{name: "container requested", container: true},
-		{name: "container recorded in manifest", manifest: true},
+		{
+			name:      "container requested for a host session",
+			container: true,
+			wantError: "resuming OpenCode sessions in a container isn't supported yet; retry on the host for a host-launched session",
+		},
+		{
+			name:      "container recorded in manifest",
+			manifest:  true,
+			wantError: "OpenCode sessions launched with container isolation cannot be resumed yet",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -313,7 +322,7 @@ func TestSessionResume_OpenCodeContainerErrors(t *testing.T) {
 				Container: tt.container,
 				Detached:  true,
 			})
-			require.ErrorContains(t, err, "resuming OpenCode sessions in a container isn't supported yet; resume on the host")
+			require.ErrorContains(t, err, tt.wantError)
 			require.Empty(t, mgr.Started)
 		})
 	}
@@ -423,6 +432,7 @@ func TestSessionResume_CustomAgentCommandAppendsPrompt(t *testing.T) {
 	workspace := filepath.Join(base, "org", "repo", "folder")
 	require.NoError(t, os.MkdirAll(workspace, 0o755))
 	require.NoError(t, os.MkdirAll(filepath.Join(workspace, ".beads"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(workspace, SessionManifestFileName), []byte(`{"schema_version":3,"defaults":{"agent":"opencode","isolation":{"enabled":true}}}`), 0o600))
 
 	mgr := &testutils.MockMultiplexer{MultiplexerName: "tmux"}
 	k := Remuda{
