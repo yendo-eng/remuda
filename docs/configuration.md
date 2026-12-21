@@ -69,7 +69,8 @@ or populate values automatically, but you can configure them explicitly:
   `--dangerously-bypass-approvals-and-sandbox` plus
   `--dangerously-bypass-hook-trust`, `claude` maps to
   `--dangerously-skip-permissions`, `copilot` maps to `--allow-all` plus
-  `COPILOT_ALLOW_ALL=true`, `agy` maps to `--dangerously-skip-permissions`).
+  `COPILOT_ALLOW_ALL=true`, `agy` and `opencode` map to
+  `--dangerously-skip-permissions`).
 - `REMUDA_SESSION_MANAGER` – select the session manager used for detached runs.
   Valid values are listed in [Session Management](session-management.md)
   (default: `tmux`). Equivalent to passing `--session-manager`. `herdr-tui`

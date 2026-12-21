@@ -438,22 +438,27 @@ func TestSessionResume_CustomAgentCommandAppendsPrompt(t *testing.T) {
 	k := Remuda{
 		Config:      Config{ReposBaseDir: base},
 		Multiplexer: mgr,
+		Docker:      &docker.Mock{Running: true},
 		IO:          DefaultIO(),
 	}
 
 	err := k.SessionResume(context.Background(), SessionResumeCommand{
-		Workspace: workspace,
-		Agent:     "opencode",
-		AgentCmd:  "my-resume",
-		Prompt:    "pick this up",
-		Detached:  true,
+		Workspace:     workspace,
+		Agent:         "opencode",
+		AgentCmd:      "my-resume",
+		Prompt:        "pick this up",
+		Detached:      true,
+		Container:     true,
+		ContainerName: "ghcr.io/acme/vibe-dev:latest",
 	})
 	require.NoError(t, err)
+	require.True(t, mgr.LastStart.Container)
 
 	cmd, ok := mgr.Started["org/repo/folder"]
 	require.True(t, ok)
-	require.Contains(t, cmd, "my-resume 'pick this up'")
-	require.NotContains(t, cmd, "REMUDA_AGENT")
+	require.Contains(t, cmd, "my-resume")
+	require.Contains(t, cmd, "pick this up")
+	require.NotContains(t, cmd, "export REMUDA_AGENT=")
 
 	value, ok := envValue(mgr.StartEnv["org/repo/folder"], "REMUDA_AGENT")
 	require.True(t, ok)

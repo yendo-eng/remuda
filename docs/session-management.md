@@ -149,9 +149,8 @@ Default behavior:
   resumes with `agy --continue`, which reopens the most recent agy conversation
   for the workspace.
 - If `REMUDA_AGENT=opencode` or profile/config defaults resolve to `opencode`,
-  Remuda resumes with `opencode --continue` for host sessions. OpenCode sessions
-  launched with container isolation cannot be resumed yet; resume them on the
-  host.
+  Remuda resumes with `opencode --continue` for sessions launched on the host.
+  OpenCode sessions launched with container isolation cannot be resumed yet.
 - An agent that resolves to `bash` fails with a "resume unsupported" error.
   Pass `--agent codex`, `claude`, `opencode`, `copilot` or `agy`, or a custom
   `--agent-cmd`.
